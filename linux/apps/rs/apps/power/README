@@ -1,0 +1,1 @@
+Power: lock / restart / shut down sheet. Source: build/apps/rs/apps/power (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/power/run

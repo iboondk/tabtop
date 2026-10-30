@@ -1,0 +1,12 @@
+.DS_Store
+._*
+__pycache__/
+*.img
+*.tar
+*.apk
+linux/alpine/apk-cache/
+linux/apps/rs/target/
+linux/bluetooth/btstack/
+debloat/backups/
+scan-*.txt
+backup/

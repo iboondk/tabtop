@@ -1,0 +1,12 @@
+[package]
+name = "music"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+slint = { workspace = true }
+tkit = { workspace = true }
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "ogg", "vorbis", "wav", "pcm", "flac"] }
+
+[build-dependencies]
+slint-build = "1"

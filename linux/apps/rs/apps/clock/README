@@ -1,0 +1,1 @@
+Clock: world clock, alarms (tiny --alarmd helper while alarms are on), stopwatch, timer. Source: build/apps/rs/apps/clock (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/clock/run

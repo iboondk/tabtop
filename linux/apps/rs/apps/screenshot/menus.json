@@ -1,0 +1,44 @@
+{
+ "app": "Screenshot",
+ "menus": [
+  {
+   "title": "Screenshot",
+   "items": [
+    {
+     "label": "About Screenshot"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Screenshot",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Screenshot Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/screenshot/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

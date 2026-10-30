@@ -1,0 +1,123 @@
+import { Theme, Icon, Row, PlainButton, Button, Field, Sheet, Alert, Toast, Editor } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct Entry { name: string, dir: bool }
+
+export component AppWindow inherits Window {
+    title: "TextEdit";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+    in-out property <string> text;
+    in-out property <string> file-name: "Untitled";
+    in-out property <bool> dirty;
+    in-out property <bool> mono: true;
+    in-out property <bool> wrap: true;
+    in-out property <length> fsize: 15px;
+    in-out property <string> status;
+    // open / save-as sheet
+    in-out property <bool> browser;
+    in-out property <bool> saving;      // browser in "save as" mode
+    in-out property <string> browse-dir;
+    in-out property <[Entry]> entries;
+    in-out property <string> save-name;
+    in-out property <bool> confirm-discard;
+    in-out property <string> pending;   // action after discard: new | open
+    in-out property <string> toast;
+    callback edited();
+    callback new-doc();
+    callback open-doc();
+    callback save();
+    callback save-as();
+    callback browse(string);   // entry name or ".."
+    callback pick(string);     // file name
+    callback do-save-as(string);
+    callback discard-confirmed();
+
+    VerticalLayout {
+        Rectangle {
+            height: 48px;
+            background: Theme.bg;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 12px;
+                spacing: 2px;
+                PlainButton { icon: "plus"; clicked => { root.new-doc(); } }
+                PlainButton { icon: "folder"; clicked => { root.open-doc(); } }
+                PlainButton { text: "Save"; enabled: root.dirty; clicked => { root.save(); } }
+                PlainButton { text: "Save As…"; clicked => { root.save-as(); } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: root.file-name + (root.dirty ? " — Edited" : ""); font-size: Theme.body; font-weight: 600; color: Theme.label; horizontal-alignment: center; overflow: elide; }
+                    Text { text: root.status; font-size: Theme.caption; color: Theme.label2; horizontal-alignment: center; overflow: elide; }
+                }
+                PlainButton { text: "A−"; clicked => { root.fsize = max(12px, root.fsize - 2px); } }
+                PlainButton { text: "A+"; clicked => { root.fsize = min(32px, root.fsize + 2px); } }
+                PlainButton { text: root.mono ? "Mono" : "Sans"; color: Theme.tint; clicked => { root.mono = !root.mono; } }
+                PlainButton { text: root.wrap ? "Wrap" : "No Wrap"; clicked => { root.wrap = !root.wrap; } }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.sep; }
+        }
+        Editor {
+            vertical-stretch: 1;
+            text <=> root.text;
+            font-size: root.fsize;
+            mono: root.mono;
+            wrap: root.wrap;
+            edited => { root.edited(); }
+        }
+    }
+    if root.browser: Sheet {
+        title: root.saving ? "Save As" : "Open";
+        ok-text: root.saving ? "Save" : "";
+        ok-enabled: root.save-name != "";
+        sheet-height: 620px;
+        sheet-width: 640px;
+        cancel => { root.browser = false; }
+        ok => { root.do-save-as(root.save-name); }
+        if root.saving: Field { text <=> root.save-name; placeholder: "File name"; }
+        Text { text: root.browse-dir; font-size: Theme.footnote; color: Theme.label2; overflow: elide; }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 300px;
+            border-radius: Theme.r-group;
+            background: Theme.card;
+            clip: true;
+            Flickable {
+                content-height: bl.preferred-height;
+                bl := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    Row { title: "‹ Parent Folder"; title-color: Theme.tint; clicked => { root.browse(".."); } }
+                    for e[i] in root.entries: Row {
+                        title: e.name;
+                        icon: e.dir ? "folder" : "doc";
+                        icon-bg: e.dir ? #3EA1F5 : Theme.gray;
+                        chevron: e.dir;
+                        sep: i < root.entries.length - 1;
+                        clicked => { if (e.dir) { root.browse(e.name); } else if (root.saving) { root.save-name = e.name; } else { root.pick(e.name); } }
+                    }
+                }
+            }
+        }
+    }
+    if root.confirm-discard: Alert {
+        title: "Discard unsaved changes?";
+        message: "Your changes to “" + root.file-name + "” will be lost.";
+        primary: "Discard";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.confirm-discard = false; root.discard-confirmed(); }
+        secondary-clicked => { root.confirm-discard = false; }
+    }
+    if root.toast != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height - 80px;
+        width: tt.preferred-width + 40px;
+        height: 44px;
+        border-radius: 22px;
+        background: #1C1C1EE6;
+        tt := Text { text: root.toast; color: white; font-size: Theme.subhead; }
+    }
+}

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Control Center toggle hook: airplane get|on|off
+# The real implementation belongs to the system owner: drop an executable
+# /root/ui/hooks/airplane.local taking get|on|off (get prints 1/0).
+. /root/ui/hooks/_state.sh
+case "$1" in
+  get) if [ -x /root/ui/hooks/airplane.local ]; then /root/ui/hooks/airplane.local get; else st_get airplane 0; fi ;;
+  on)  st_set airplane 1; run_local airplane on ;;
+  off) st_set airplane 0; run_local airplane off ;;
+esac

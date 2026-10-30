@@ -1,0 +1,5 @@
+#!/bin/sh
+# Terminal: st with the OS mono font, a proper title/class and a login shell in $HOME
+cd "${HOME:-/root}" 2>/dev/null
+export TERM=st-256color
+exec st -t Terminal -c Terminal -f "DejaVu Sans Mono:size=14:antialias=true" -e /bin/sh -l "$@"

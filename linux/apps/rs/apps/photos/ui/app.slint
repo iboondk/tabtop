@@ -1,0 +1,142 @@
+import { Theme, Icon, PlainButton, CircleButton, Segmented, Alert, EmptyState, Toast } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct Thumb { img: image, name: string, loaded: bool }
+
+export component AppWindow inherits Window {
+    title: "Photos";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.plain;
+    in-out property <[Thumb]> thumbs: [];
+    in-out property <string> folder-title: "Pictures";
+    in-out property <int> current: -1;   // -1 = grid
+    in-out property <image> full;
+    in-out property <string> full-name;
+    in-out property <string> full-info;
+    in-out property <bool> zoom;         // false = fit, true = 1:1
+    in-out property <bool> chrome: true;
+    in-out property <bool> loading;
+    in-out property <bool> confirm-delete;
+    in-out property <string> toast;
+    callback open(int);
+    callback close-viewer();
+    callback step(int);
+    callback delete();
+
+    // ---------------- grid
+    if root.current < 0: VerticalLayout {
+        Rectangle {
+            height: 52px;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                Text { text: "Library"; font-size: Theme.large-title; font-weight: 700; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; }
+                Text { text: root.thumbs.length + " Photos · " + root.folder-title; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            if root.thumbs.length == 0: EmptyState { icon: "image"; title: "No Photos"; subtitle: "Put images in ~/Pictures (PNG or JPEG). Screenshots are saved there too."; }
+            Flickable {
+                property <int> cols: Math.max(1, Math.floor(self.width / 130px));
+                property <length> cell: self.width / self.cols;
+                content-height: Math.ceil(root.thumbs.length / self.cols) * self.cell;
+                for t[i] in root.thumbs: Rectangle {
+                    x: Math.mod(i, parent.cols) * parent.cell;
+                    y: Math.floor(i / parent.cols) * parent.cell;
+                    width: parent.cell - 2px;
+                    height: parent.cell - 2px;
+                    background: Theme.fill3;
+                    clip: true;
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: t.img;
+                        image-fit: cover;
+                    }
+                    TouchArea { clicked => { root.open(i); } }
+                }
+            }
+        }
+    }
+    // ---------------- viewer
+    if root.current >= 0: Rectangle {
+        background: Theme.dark || !root.chrome ? black : Theme.plain;
+        fl := Flickable {
+            content-width: root.zoom ? max(self.width, root.full.width * 1px) : self.width;
+            content-height: root.zoom ? max(self.height, root.full.height * 1px) : self.height;
+            Image {
+                width: fl.content-width;
+                height: fl.content-height;
+                source: root.full;
+                image-fit: root.zoom ? ImageFit.preserve : ImageFit.contain;
+                image-rendering: smooth;
+            }
+            TouchArea {
+                width: fl.content-width;
+                height: fl.content-height;
+                property <length> down-x;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) { self.down-x = self.mouse-x; }
+                }
+                clicked => {
+                    if (!root.zoom && self.mouse-x - self.down-x > 80px) { root.step(-1); }
+                    else if (!root.zoom && self.down-x - self.mouse-x > 80px) { root.step(1); }
+                    else { root.chrome = !root.chrome; }
+                }
+                double-clicked => { root.zoom = !root.zoom; }
+            }
+        }
+        if root.loading: Text { text: "Loading…"; color: Theme.label2; font-size: Theme.body; }
+        if root.chrome: Rectangle {
+            y: 0;
+            height: 48px;
+            background: Theme.dark ? #000000B0 : #FFFFFFD0;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 12px;
+                spacing: 4px;
+                PlainButton { icon: "chevron-left"; text: "Library"; clicked => { root.close-viewer(); } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: root.full-name; font-size: Theme.body; font-weight: 600; color: Theme.label; horizontal-alignment: center; overflow: elide; }
+                    Text { text: root.full-info; font-size: Theme.caption; color: Theme.label2; horizontal-alignment: center; }
+                }
+                PlainButton { icon: root.zoom ? "zoom-out" : "zoom-in"; clicked => { root.zoom = !root.zoom; } }
+                PlainButton { icon: "trash"; clicked => { root.confirm-delete = true; } }
+            }
+        }
+        if root.chrome && !root.zoom: CircleButton {
+            x: 16px;
+            y: (parent.height - self.height) / 2;
+            size: 44px;
+            icon: "chevron-left";
+            bg: #00000055;
+            color: white;
+            enabled: root.current > 0;
+            clicked => { root.step(-1); }
+        }
+        if root.chrome && !root.zoom: CircleButton {
+            x: parent.width - self.width - 16px;
+            y: (parent.height - self.height) / 2;
+            size: 44px;
+            icon: "chevron-right";
+            bg: #00000055;
+            color: white;
+            enabled: root.current < root.thumbs.length - 1;
+            clicked => { root.step(1); }
+        }
+    }
+    if root.confirm-delete: Alert {
+        title: "Delete Photo?";
+        message: "“" + root.full-name + "” will be moved to the Trash.";
+        primary: "Delete";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.confirm-delete = false; root.delete(); }
+        secondary-clicked => { root.confirm-delete = false; }
+    }
+    if root.toast != "": Toast { x: (root.width - self.width) / 2; y: root.height - 80px; text: root.toast; }
+}

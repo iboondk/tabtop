@@ -1,0 +1,18 @@
+# Preinstalled social / store apps and their hidden helper services.
+com.facebook.katana                    # Facebook
+com.facebook.system                    # Facebook App Installer (hidden)
+com.facebook.appmanager                # Facebook App Manager (hidden)
+com.facebook.services                  # Facebook Services (hidden)
+com.facebook.orca                      # Messenger
+com.instagram.android                  # Instagram
+com.netflix.mediaclient                # Netflix
+com.netflix.partner.activation         # Netflix activation helper
+com.amazon.mShop.android.shopping      # Amazon Shopping
+com.amazon.kindle                      # Kindle
+com.booking                            # Booking.com
+com.skype.raider                       # Skype
+com.microsoft.office.officehubrow      # Microsoft Office hub
+com.microsoft.skydrive                 # OneDrive
+com.linkedin.android                   # LinkedIn
+com.king.candycrushsaga                # Candy Crush
+com.dropbox.android                    # Dropbox

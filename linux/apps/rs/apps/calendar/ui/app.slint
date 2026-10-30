@@ -1,0 +1,172 @@
+import { Theme, Icon, Row, PlainButton, Button, Field, Sheet, Alert, EmptyState, Segmented } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct Day { n: int, month-offset: int, today: bool, selected: bool, events: int }
+export struct Ev { time: string, title: string, id: int }
+
+component Stepper2 inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <int> value;
+    in property <int> lo;
+    in property <int> hi;
+    spacing: 6px;
+    Text { text: root.label; font-size: Theme.body; color: Theme.label; vertical-alignment: center; width: 70px; }
+    PlainButton { icon: "minus"; clicked => { root.value = root.value <= root.lo ? root.hi : root.value - 1; } }
+    Text { text: (root.value < 10 ? "0" : "") + root.value; font-size: Theme.title2; font-weight: 600; color: Theme.label; vertical-alignment: center; horizontal-alignment: center; width: 60px; }
+    PlainButton { icon: "plus"; clicked => { root.value = root.value >= root.hi ? root.lo : root.value + 1; } }
+}
+
+export component AppWindow inherits Window {
+    title: "Calendar";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.plain;
+    in-out property <string> month-title;
+    in-out property <string> year-title;
+    in-out property <[Day]> days: [];
+    in-out property <string> sel-title;
+    in-out property <[Ev]> events: [];
+    in-out property <bool> add-shown;
+    in-out property <string> new-title;
+    in-out property <int> new-h: 9;
+    in-out property <int> new-m: 0;
+    in-out property <bool> all-day;
+    callback shift(int);
+    callback today();
+    callback pick(int);
+    callback add-event(string, int, int, bool);
+    callback delete-event(int);
+
+    HorizontalLayout {
+        // month grid
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding: 20px;
+            padding-top: 8px;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 48px;
+                Text { text: root.month-title; font-size: Theme.large-title; font-weight: 700; color: Theme.label; vertical-alignment: center; }
+                Text { text: "  " + root.year-title; font-size: Theme.large-title; font-weight: 400; color: Theme.red; vertical-alignment: center; horizontal-stretch: 1; }
+                PlainButton { icon: "chevron-left"; color: Theme.red; clicked => { root.shift(-1); } }
+                PlainButton { text: "Today"; color: Theme.red; clicked => { root.today(); } }
+                PlainButton { icon: "chevron-right"; color: Theme.red; clicked => { root.shift(1); } }
+            }
+            HorizontalLayout {
+                height: 28px;
+                for d in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]: Text {
+                    text: d;
+                    font-size: Theme.footnote;
+                    font-weight: 600;
+                    color: Theme.label2;
+                    horizontal-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.sep; }
+            Rectangle {
+                vertical-stretch: 1;
+                property <length> cw: self.width / 7;
+                property <length> ch: self.height / 6;
+                for d[i] in root.days: Rectangle {
+                    x: Math.mod(i, 7) * parent.cw;
+                    y: Math.floor(i / 7) * parent.ch;
+                    width: parent.cw;
+                    height: parent.ch;
+                    background: ta.pressed ? Theme.pressed : transparent;
+                    ta := TouchArea { clicked => { root.pick(i); } }
+                    Rectangle { y: 0; height: 1px; background: Theme.sep.with-alpha(0.5); }
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: 8px;
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 16px;
+                        background: d.today ? Theme.red : d.selected ? Theme.label : transparent;
+                        Text {
+                            text: d.n;
+                            font-size: Theme.title3;
+                            font-weight: d.today || d.selected ? 700 : 400;
+                            color: d.today || d.selected ? (d.today ? white : Theme.plain) : d.month-offset != 0 ? Theme.label3 : Theme.label;
+                        }
+                    }
+                    if d.events > 0: Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: 44px;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: Theme.gray;
+                    }
+                }
+            }
+        }
+        // day detail
+        Rectangle {
+            width: 290px;
+            background: Theme.bg;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text { text: root.sel-title; font-size: Theme.title3; font-weight: 700; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                    PlainButton { icon: "plus"; color: Theme.red; clicked => { root.new-title = ""; root.add-shown = true; } }
+                }
+                if root.events.length == 0: EmptyState { vertical-stretch: 1; icon: "calendar"; title: "No Events"; subtitle: "Tap + to add an event."; }
+                if root.events.length > 0: Rectangle {
+                    vertical-stretch: 1;
+                    Flickable {
+                        content-height: el.preferred-height;
+                        el := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            spacing: 8px;
+                            for e in root.events: Rectangle {
+                                height: 64px;
+                                border-radius: 14px;
+                                background: Theme.card;
+                                Rectangle { x: 0; width: 6px; border-radius: 3px; background: Theme.red; }
+                                HorizontalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 6px;
+                                    spacing: 8px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        Text { text: e.title; font-size: Theme.body; font-weight: 600; color: Theme.label; overflow: elide; }
+                                        Text { text: e.time; font-size: Theme.subhead; color: Theme.label2; }
+                                    }
+                                    PlainButton { icon: "trash"; color: Theme.label3; clicked => { root.delete-event(e.id); } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.add-shown: Sheet {
+        title: "New Event";
+        ok-text: "Add";
+        ok-enabled: root.new-title != "";
+        cancel => { root.add-shown = false; }
+        ok => { root.add-shown = false; root.add-event(root.new-title, root.new-h, root.new-m, root.all-day); }
+        tf := Field { text <=> root.new-title; placeholder: "Title"; }
+        Rectangle {
+            border-radius: Theme.r-group;
+            background: Theme.card;
+            VerticalLayout {
+                padding: 12px;
+                padding-left: 16px;
+                spacing: 6px;
+                HorizontalLayout {
+                    Text { text: "All-day"; font-size: Theme.body; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; }
+                    Segmented { width: 200px; items: ["Timed", "All-day"]; index: root.all-day ? 1 : 0; selected(i) => { root.all-day = i == 1; } }
+                }
+                if !root.all-day: Stepper2 { label: "Hour"; value <=> root.new-h; lo: 0; hi: 23; }
+                if !root.all-day: Stepper2 { label: "Minute"; value <=> root.new-m; lo: 0; hi: 55; }
+            }
+        }
+        init => { tf.focus(); }
+    }
+}

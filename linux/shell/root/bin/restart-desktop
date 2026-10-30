@@ -1,0 +1,8 @@
+#!/bin/sh
+# full desktop restart (Xorg + window manager + shell) through /start-x.sh; run inside the chroot
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+sh /root/shell/bin/mshell-stop 2>/dev/null
+for d in /proc/[0-9]*; do case "$(tr '\0' ' ' < $d/cmdline 2>/dev/null)" in *bin/tshell-run*) kill ${d#/proc/} ;; esac; done 2>/dev/null
+for n in tshell openbox st tint2 svkbd-mobile-intl Xorg; do p=$(pidof $n) && kill $p; done
+sleep 2
+setsid /bin/sh /start-x.sh > /tmp/start-x.out 2>&1 < /dev/null &

@@ -1,0 +1,43 @@
+import { Theme, Icon, Button, PlainButton } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export component AppWindow inherits Window {
+    title: "Screenshot";
+    default-font-family: "Inter Variable";
+    background: Theme.elevated;
+    in property <image> shot;
+    in property <string> name;
+    in property <string> message: "Saved to Pictures";
+    callback open();
+    callback dismiss();
+    Rectangle {
+        border-radius: 22px;
+        background: Theme.elevated;
+        border-width: 1px;
+        border-color: Theme.sep;
+        HorizontalLayout {
+            padding: 14px;
+            spacing: 14px;
+            Rectangle {
+                width: 160px;
+                border-radius: 10px;
+                clip: true;
+                background: black;
+                Image { width: parent.width; height: parent.height; source: root.shot; image-fit: contain; }
+                TouchArea { clicked => { root.open(); } }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                alignment: center;
+                Text { text: "Screenshot"; font-size: Theme.body; font-weight: 600; color: Theme.label; }
+                Text { text: root.message; font-size: Theme.subhead; color: Theme.label2; wrap: word-wrap; }
+                Text { text: root.name; font-size: Theme.caption; color: Theme.label3; overflow: elide; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: "Open"; kind: "tinted"; h: 40px; clicked => { root.open(); } }
+                    Button { text: "Done"; kind: "gray"; h: 40px; clicked => { root.dismiss(); } }
+                }
+            }
+        }
+    }
+}

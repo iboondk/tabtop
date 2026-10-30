@@ -1,0 +1,22 @@
+# Google apps that ship on most older tablets and run services in the background.
+# Safe to disable: none of them is part of Android itself, and restore.sh turns them back on.
+# Delete the lines for anything you actually use before running disable.sh.
+com.google.android.apps.books          # Play Books
+com.google.android.apps.magazines      # Play Newsstand
+com.google.android.apps.plus           # Google+ (shut down in 2019)
+com.google.android.talk                # Hangouts (shut down)
+com.google.android.apps.tachyon        # Duo / Meet
+com.google.android.videos              # Play Movies & TV
+com.google.android.music               # Play Music (shut down)
+com.google.android.play.games          # Play Games
+com.google.android.apps.photos         # Photos
+com.google.android.apps.docs           # Drive
+com.google.android.apps.docs.editors.docs     # Docs
+com.google.android.apps.docs.editors.sheets   # Sheets
+com.google.android.apps.docs.editors.slides   # Slides
+com.google.android.youtube             # YouTube (use it in the browser instead)
+com.google.android.apps.maps           # Maps
+com.google.android.googlequicksearchbox  # Google app / search bar / "OK Google"
+com.google.android.feedback            # Market feedback agent
+com.google.android.partnersetup        # partner setup
+com.google.android.apps.cloudprint     # Cloud Print (shut down)

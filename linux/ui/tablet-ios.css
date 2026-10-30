@@ -1,0 +1,622 @@
+/* ==========================================================================
+   tablet-ios.css  —  TabletOS "Glass" GTK3 stylesheet (iOS/iPadOS 26 language)
+   Version 1.0.0 — class names are STABLE (see design-tokens.json "cssClasses").
+
+   Usage
+     * Installed as GTK theme "TabletGlass" (imports Adwaita, then this file),
+       so every GTK3 app picks it up automatically.
+     * Apps may also load it explicitly with a GtkCssProvider at
+       GTK_STYLE_PROVIDER_PRIORITY_APPLICATION; loading twice is harmless.
+     * Dark mode: also load tablet-ios-dark.css after this file (only colors).
+
+   Hardware notes (Snapdragon 212, no GPU, 16bpp): box-shadows are blurred on
+   the CPU every repaint, so shadows are used sparingly (popovers, sheets,
+   switch/slider knobs only). No transitions longer than 150ms.
+   ========================================================================== */
+
+/* ---------- palette (light) ---------- */
+@define-color tos_bg              #FFFFFF;
+@define-color tos_bg2             #EFF2F7; /* iOS #F2F2F7, chosen so RGB565 stays neutral (not pink) */
+@define-color tos_bg3             #FFFFFF;
+@define-color tos_grouped_bg      #EFF2F7;
+@define-color tos_grouped_bg2     #FFFFFF;
+@define-color tos_label           #000000;
+@define-color tos_label2          rgba(60,60,67,0.60);
+@define-color tos_label3          rgba(60,60,67,0.30);
+@define-color tos_label4          rgba(60,60,67,0.18);
+@define-color tos_separator       rgba(60,60,67,0.22);
+@define-color tos_separator_opaque #C6C6C8;
+@define-color tos_fill            rgba(120,120,128,0.20);
+@define-color tos_fill2           rgba(120,120,128,0.16);
+@define-color tos_fill3           rgba(118,118,128,0.12);
+@define-color tos_fill4           rgba(116,116,128,0.08);
+@define-color tos_tint            #0088FF;
+@define-color tos_tint_pressed    #0070D6;
+@define-color tos_tint_soft       rgba(0,136,255,0.14);
+@define-color tos_red             #FF383C;
+@define-color tos_orange          #FF8D28;
+@define-color tos_yellow          #FFCC00;
+@define-color tos_green           #34C759;
+@define-color tos_mint            #00C8B3;
+@define-color tos_teal            #00C3D0;
+@define-color tos_cyan            #00C0E8;
+@define-color tos_indigo          #6155F5;
+@define-color tos_purple          #CB30E0;
+@define-color tos_pink            #FF2D55;
+@define-color tos_gray            #8E8E93;
+@define-color tos_switch_off      #E9E9EB;
+@define-color tos_knob            #FFFFFF;
+@define-color tos_glass           rgba(250,250,252,0.94);
+@define-color tos_glass_rim       rgba(255,255,255,0.90);
+@define-color tos_popover_bg      #F7F7F9;
+@define-color tos_dim             rgba(0,0,0,0.20);
+
+/* Map Adwaita's public colors so stock widgets follow the palette. */
+@define-color theme_bg_color            @tos_grouped_bg;
+@define-color theme_fg_color            @tos_label;
+@define-color theme_base_color          @tos_bg;
+@define-color theme_text_color          @tos_label;
+@define-color theme_selected_bg_color   @tos_tint;
+@define-color theme_selected_fg_color   #FFFFFF;
+@define-color insensitive_fg_color      @tos_label3;
+@define-color borders                   @tos_separator;
+@define-color accent_color              @tos_tint;
+
+/* ---------- base ---------- */
+* {
+  font-family: "Inter Variable", "Inter", "DejaVu Sans", sans-serif;
+  -gtk-outline-radius: 10px;
+  outline-color: rgba(0,136,255,0.45);
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+
+window, .background {
+  background-color: @tos_grouped_bg;
+  color: @tos_label;
+  font-size: 17px;
+}
+window.plain-background, .plain-background, .view {
+  background-color: @tos_bg;
+}
+.grouped-background { background-color: @tos_grouped_bg; }
+label { caret-color: @tos_tint; }
+label.dim-label, .dim-label { color: @tos_label2; opacity: 1; }
+.accent { color: @tos_tint; }
+selection, *:selected { background-color: @tos_tint_soft; color: @tos_label; }
+label selection { background-color: rgba(0,136,255,0.25); color: @tos_label; }
+
+/* ---------- typography classes ---------- */
+.large-title  { font-size: 34px; font-weight: 700; letter-spacing: -0.4px; }
+.title-1      { font-size: 28px; font-weight: 700; letter-spacing: -0.3px; }
+.title-2      { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+.title-3      { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; }
+.headline     { font-size: 17px; font-weight: 600; }
+.body         { font-size: 17px; font-weight: 400; }
+.callout      { font-size: 16px; }
+.subheadline  { font-size: 15px; }
+.footnote     { font-size: 13px; color: @tos_label2; }
+.caption      { font-size: 12px; color: @tos_label2; }
+.monospace    { font-family: "DejaVu Sans Mono", monospace; font-size: 15px; }
+
+/* ---------- nav bar / headerbar ---------- */
+headerbar, .titlebar, .toolbar-glass {
+  min-height: 56px;
+  padding: 0 12px;
+  background-color: @tos_grouped_bg;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: @tos_label;
+}
+headerbar:backdrop, .titlebar:backdrop { background-color: @tos_grouped_bg; }
+.titlebar:not(headerbar) { padding: 0; }
+headerbar .title, .titlebar .title {
+  font-size: 17px; font-weight: 600; color: @tos_label;
+}
+headerbar .subtitle, .titlebar .subtitle {
+  font-size: 12px; font-weight: 400; color: @tos_label2;
+}
+headerbar separator { background: transparent; min-width: 8px; }
+headerbar.separated, headerbar.hairline { box-shadow: inset 0 -1px @tos_separator; }
+window.solid-csd headerbar, window.maximized headerbar { border-radius: 0; }
+window.csd > .titlebar, window.csd decoration { border-radius: 0; }
+decoration { box-shadow: none; border-radius: 0; margin: 0; border: none; }
+/* no compositor => no alpha around windows: GTK must not draw CSD margins/shadows.
+   Floating windows get their rounded corners from the shell (X SHAPE, radius 22). */
+window.csd, window.solid-csd { margin: 0; padding: 0; box-shadow: none; border-radius: 0; border: none; }
+window.solid-csd decoration, window.csd decoration, .solid-csd decoration, .csd decoration, messagedialog.csd decoration {
+  margin: 0; padding: 0; border: none; box-shadow: none; border-radius: 0; background-color: transparent;
+}
+
+/* round glass buttons in nav bars (Figma: 36-40px circles, white, soft shadow) */
+headerbar button, .toolbar-glass button, button.glass {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: rgba(255,255,255,0.92);
+  color: @tos_label;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.10), inset 0 1px rgba(255,255,255,0.9);
+  font-weight: 500;
+}
+headerbar button.image-button, button.glass.image-button, headerbar button.circular {
+  padding: 0; min-width: 40px;
+}
+headerbar button:hover, button.glass:hover { background-color: #FFFFFF; }
+headerbar button:active, headerbar button:checked,
+button.glass:active, button.glass:checked { background-color: #E6E6EA; }
+headerbar button.suggested-action { background-color: @tos_tint; color: #FFFFFF; }
+headerbar button.suggested-action:active { background-color: @tos_tint_pressed; }
+headerbar button.titlebutton {
+  min-width: 32px; min-height: 32px; padding: 0; margin: 0 2px;
+  background-color: @tos_fill3; box-shadow: none; color: @tos_label2;
+}
+headerbar button.titlebutton.close:hover { background-color: @tos_red; color: #FFFFFF; }
+/* large title area under the nav bar: put a label with .large-title in a box with this class */
+.large-title-area { padding: 4px 20px 8px 20px; }
+
+/* ---------- buttons ---------- */
+button {
+  min-height: 34px;
+  min-width: 20px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: @tos_fill3;
+  color: @tos_tint;
+  font-size: 16px;
+  font-weight: 500;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  transition: background-color 100ms ease-out;
+}
+button:hover { background-color: @tos_fill2; }
+button:active, button:checked { background-color: @tos_fill; }
+button:disabled { color: @tos_label3; background-color: @tos_fill4; }
+button label { color: inherit; }
+button.large { min-height: 50px; padding: 0 20px; font-size: 17px; font-weight: 600; }
+button.pill { border-radius: 999px; }
+button.circular { border-radius: 999px; padding: 0; min-width: 34px; min-height: 34px; }
+
+button.suggested-action, button.filled {
+  background-color: @tos_tint;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+button.suggested-action:hover, button.filled:hover { background-color: #1A93FF; }
+button.suggested-action:active, button.filled:active { background-color: @tos_tint_pressed; }
+button.suggested-action:disabled { background-color: @tos_fill; color: @tos_label3; }
+
+button.tinted { background-color: @tos_tint_soft; color: @tos_tint; }
+button.tinted:active { background-color: rgba(0,136,255,0.24); }
+
+button.destructive-action { background-color: rgba(255,56,60,0.12); color: @tos_red; font-weight: 600; }
+button.destructive-action.filled, button.destructive-action.suggested-action { background-color: @tos_red; color: #FFFFFF; }
+button.destructive-action:active { background-color: rgba(255,56,60,0.22); }
+
+button.flat, button.plain {
+  background-color: transparent;
+  color: @tos_tint;
+  box-shadow: none;
+}
+button.flat:hover, button.plain:hover { background-color: @tos_fill4; }
+button.flat:active, button.plain:active { background-color: @tos_fill3; }
+
+/* link buttons */
+button.link, *:link { color: @tos_tint; }
+button.link { background: transparent; padding: 0 4px; min-height: 0; }
+
+/* spin / combo / menubutton arrows */
+button.combo { color: @tos_label; padding: 4px 12px 4px 16px; background-color: @tos_fill3; }
+combobox arrow, button.combo arrow, menubutton arrow { min-width: 16px; min-height: 16px; color: @tos_label2; }
+
+/* ---------- segmented control ----------
+   <GtkBox class="segmented|linked"> with GtkToggleButton/GtkRadioButton(draw-indicator=false),
+   or a GtkStackSwitcher (gets the style automatically). */
+.segmented, stackswitcher {
+  background-color: @tos_fill3;
+  border-radius: 999px;
+  padding: 3px;
+}
+.segmented > button, stackswitcher > button,
+.segmented > radiobutton, .segmented > togglebutton {
+  min-height: 30px;
+  padding: 0 14px;
+  margin: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  color: @tos_label;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.segmented > button:checked, stackswitcher > button:checked {
+  background-color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.10), 0 0.5px 1px rgba(0,0,0,0.08);
+}
+.segmented > button:hover:not(:checked), stackswitcher > button:hover:not(:checked) { background-color: rgba(255,255,255,0.35); }
+
+/* plain .linked boxes (Adwaita) follow the capsule look */
+.linked:not(.vertical) > button:not(:first-child):not(:last-child) { border-radius: 0; }
+.linked:not(.vertical) > button:first-child:not(:only-child) { border-radius: 999px 0 0 999px; }
+.linked:not(.vertical) > button:last-child:not(:only-child) { border-radius: 0 999px 999px 0; }
+.segmented.linked > button, stackswitcher.linked > button { border-radius: 999px; }
+
+/* ---------- switch (iOS 26: 56x30, green on) ---------- */
+switch {
+  min-width: 56px;
+  min-height: 30px;
+  padding: 0;
+  margin: 2px 0;
+  border: none;
+  border-radius: 999px;
+  background-color: @tos_switch_off;
+  background-image: none;
+  color: transparent;
+  font-size: 0;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.03);
+  transition: background-color 120ms ease-out;
+}
+switch:checked { background-color: @tos_green; box-shadow: none; }
+switch:disabled { opacity: 0.5; }
+switch slider {
+  min-width: 34px;
+  min-height: 26px;
+  margin: 2px;
+  border: none;
+  border-radius: 999px;
+  background-color: @tos_knob;
+  background-image: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.16), 0 0.5px 1px rgba(0,0,0,0.10);
+}
+switch image { color: transparent; -gtk-icon-source: none; }
+
+/* check & radio as iOS-like round checks */
+check, radio {
+  min-width: 22px; min-height: 22px;
+  margin: 0 8px 0 0;
+  border-radius: 999px;
+  border: 1.5px solid @tos_label3;
+  background-color: transparent;
+  background-image: none;
+  color: #FFFFFF;
+  -gtk-icon-source: none;
+}
+/* no icon-theme lookups here: image loaders may be unavailable on the device */
+check:checked, radio:checked, check:indeterminate {
+  border-color: @tos_tint;
+  background-color: @tos_tint;
+  background-image: radial-gradient(circle, #FFFFFF 0%, #FFFFFF 30%, transparent 36%);
+  -gtk-icon-source: none;
+}
+check:disabled, radio:disabled { opacity: 0.4; }
+
+/* ---------- sliders (scale) ---------- */
+scale { padding: 12px 6px; min-height: 30px; }
+scale trough {
+  min-height: 6px;
+  border-radius: 999px;
+  border: none;
+  background-color: @tos_fill;
+  background-image: none;
+}
+scale highlight {
+  min-height: 6px;
+  border-radius: 999px;
+  background-color: @tos_tint;
+  background-image: none;
+  border: none;
+}
+scale slider {
+  min-width: 36px;
+  min-height: 24px;
+  margin: -9px;
+  border-radius: 999px;
+  border: none;
+  background-color: #FFFFFF;
+  background-image: none;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15), 0 0.5px 1px rgba(0,0,0,0.12);
+}
+scale.vertical trough { min-width: 6px; min-height: 0; }
+scale.vertical highlight { min-width: 6px; }
+scale.vertical slider { min-width: 24px; min-height: 36px; }
+scale value { color: @tos_label2; font-size: 13px; }
+scale marks, scale mark { color: @tos_label3; }
+/* big CC-style slider: GtkScale with class "fat" */
+scale.fat trough { min-height: 32px; border-radius: 16px; background-color: @tos_fill2; }
+scale.fat highlight { min-height: 32px; border-radius: 16px; background-color: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+scale.fat slider { min-width: 0; min-height: 0; margin: 0; background: transparent; box-shadow: none; }
+
+progressbar trough { min-height: 6px; border-radius: 999px; background-color: @tos_fill; border: none; }
+progressbar progress { min-height: 6px; border-radius: 999px; background-color: @tos_tint; border: none; background-image: none; }
+levelbar block { border-radius: 999px; border: none; min-height: 6px; }
+levelbar block.filled { background-color: @tos_tint; }
+levelbar block.empty { background-color: @tos_fill; }
+spinner { color: @tos_label2; }
+
+/* ---------- text entries ---------- */
+entry, spinbutton:not(.vertical), textview.entry-like {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: none;
+  background-color: @tos_fill3;
+  background-image: none;
+  color: @tos_label;
+  caret-color: @tos_tint;
+  font-size: 17px;
+  box-shadow: none;
+}
+entry:focus, spinbutton:focus { background-color: @tos_fill2; box-shadow: inset 0 0 0 2px rgba(0,136,255,0.35); }
+entry:disabled { color: @tos_label3; }
+entry placeholder, entry .placeholder { color: @tos_label3; }
+entry image { color: @tos_label2; min-width: 20px; }
+entry image.left { margin-right: 6px; }
+entry.search, entry.pill-field, searchentry, .pill-field {
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 14px;
+}
+entry selection { background-color: rgba(0,136,255,0.28); color: @tos_label; }
+entry progress { border-bottom: 2px solid @tos_tint; background: none; }
+/* white field inside grouped lists */
+.inset-list entry, list.inset-list entry { background-color: transparent; padding: 0; min-height: 40px; }
+spinbutton button { border-radius: 999px; min-width: 36px; min-height: 30px; margin: 4px; background-color: @tos_fill3; color: @tos_label; }
+textview, textview text { background-color: @tos_bg; color: @tos_label; caret-color: @tos_tint; font-size: 17px; }
+textview border { background-color: @tos_bg; }
+
+/* ---------- grouped inset lists (iOS Settings) ----------
+   GtkListBox with style class "inset-list". Put the list inside a box with
+   margins (20px sides) or let the class margin do it. */
+list { background-color: @tos_bg; color: @tos_label; border: none; }
+list.inset-list, .inset-list {
+  margin: 0 20px;
+  border-radius: 24px;
+  background-color: @tos_grouped_bg2;
+  border: none;
+  padding: 0;
+}
+list.inset-list > row {
+  min-height: 48px;
+  padding: 0 16px;
+  background-color: transparent;
+  /* inset hairline separator (starts 16px in, like iOS) */
+  background-image: linear-gradient(to top, @tos_separator 1px, transparent 1px);
+  background-repeat: no-repeat;
+  background-position: 16px 100%;
+  background-size: 100% 1px;
+  border: none;
+  outline: none;
+}
+list.inset-list > row:last-child { background-image: none; border-radius: 0 0 24px 24px; }
+list.inset-list > row:first-child { border-radius: 24px 24px 0 0; }
+list.inset-list > row:only-child { border-radius: 24px; }
+list.inset-list > row.activatable:hover { background-color: @tos_fill4; }
+list.inset-list > row.activatable:active { background-color: @tos_fill2; }
+list.inset-list > row:selected { background-color: @tos_tint_soft; color: @tos_label; }
+row { padding: 0 12px; min-height: 44px; }
+row:selected { background-color: @tos_tint_soft; color: @tos_label; }
+row:selected label { color: @tos_label; }
+row.activatable:hover { background-color: @tos_fill4; }
+row.activatable:active { background-color: @tos_fill2; }
+.list-row-title    { font-size: 17px; color: @tos_label; }
+.list-row-subtitle { font-size: 13px; color: @tos_label2; }
+.list-row-detail   { font-size: 17px; color: @tos_label2; }
+.list-row-chevron  { color: @tos_label3; }
+.section-header {
+  font-size: 20px; font-weight: 700; color: @tos_label;
+  padding: 24px 36px 8px 36px;
+}
+.section-header.small { font-size: 13px; font-weight: 400; color: @tos_label2; padding: 20px 36px 6px 36px; }
+.section-footer { font-size: 13px; color: @tos_label2; padding: 8px 36px 0 36px; }
+/* rows in plain sidebars */
+.sidebar, list.sidebar, placessidebar list, stacksidebar list {
+  background-color: @tos_bg2;
+  border: none;
+}
+.sidebar row, list.sidebar > row, placessidebar row, stacksidebar row {
+  min-height: 44px; margin: 1px 10px; padding: 0 12px; border-radius: 12px;
+}
+.sidebar row:selected, list.sidebar > row:selected, placessidebar row:selected, stacksidebar row:selected {
+  background-color: @tos_tint; color: #FFFFFF;
+}
+.sidebar row:selected label, placessidebar row:selected label, stacksidebar row:selected label { color: #FFFFFF; }
+.sidebar row:selected image, placessidebar row:selected image { color: #FFFFFF; }
+
+/* tree views (file lists) */
+treeview.view { background-color: @tos_bg; color: @tos_label; border-color: @tos_separator; }
+treeview.view:selected { background-color: @tos_tint_soft; color: @tos_label; }
+treeview.view header button {
+  background-color: @tos_bg; border-radius: 0; color: @tos_label2;
+  font-size: 13px; font-weight: 600; min-height: 28px; padding: 0 8px;
+  box-shadow: inset 0 -1px @tos_separator;
+}
+iconview, flowbox flowboxchild { border-radius: 14px; padding: 6px; }
+iconview:selected, flowbox flowboxchild:selected { background-color: @tos_tint_soft; color: @tos_label; }
+
+/* ---------- cards ---------- */
+.card {
+  background-color: @tos_grouped_bg2;
+  border-radius: 20px;
+  padding: 16px;
+}
+
+/* ---------- separators ---------- */
+separator { background-color: @tos_separator; min-width: 1px; min-height: 1px; }
+separator.spacer { background: transparent; }
+
+/* ---------- scrollbars (thin, overlay-like) ---------- */
+scrollbar {
+  background-color: transparent;
+  border: none;
+  -GtkScrollbar-has-backward-stepper: false;
+  -GtkScrollbar-has-forward-stepper: false;
+}
+scrollbar slider {
+  min-width: 4px;
+  min-height: 4px;
+  margin: 3px;
+  border: none;
+  border-radius: 999px;
+  background-color: rgba(0,0,0,0.30);
+}
+scrollbar.vertical slider { min-height: 36px; }
+scrollbar.horizontal slider { min-width: 36px; }
+scrollbar slider:hover, scrollbar slider:active { background-color: rgba(0,0,0,0.45); min-width: 6px; min-height: 6px; }
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider { min-width: 3px; min-height: 3px; margin: 3px; background-color: rgba(0,0,0,0.30); }
+scrollbar button { min-width: 0; min-height: 0; padding: 0; background: none; border: none; -gtk-icon-source: none; }
+scrolledwindow undershoot, scrolledwindow overshoot { background: none; box-shadow: none; }
+scrolledwindow junction { background: transparent; }
+
+/* ---------- notebook (tabs) as segmented control ---------- */
+notebook { background-color: transparent; border: none; }
+notebook > header { background-color: transparent; border: none; box-shadow: none; padding: 8px 12px; }
+notebook > header > tabs {
+  background-color: @tos_fill3; border-radius: 999px; padding: 3px;
+}
+notebook > header tab {
+  min-height: 30px; padding: 0 14px; border-radius: 999px; border: none;
+  background-color: transparent; color: @tos_label; font-size: 14px; font-weight: 500;
+  box-shadow: none; outline: none;
+}
+notebook > header tab:checked {
+  background-color: #FFFFFF; font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.10), 0 0.5px 1px rgba(0,0,0,0.08);
+}
+notebook > header tab button.flat { min-width: 20px; min-height: 20px; padding: 0; margin-left: 6px; color: @tos_label2; }
+notebook > stack:not(:only-child) { background-color: transparent; }
+
+/* ---------- popovers, menus (Figma "Quick Actions" glass menu) ---------- */
+popover, popover.background {
+  background-color: @tos_glass;
+  background-image: none;
+  border: 1px solid @tos_glass_rim;
+  border-radius: 24px;
+  padding: 8px;
+  color: @tos_label;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.16), 0 2px 6px rgba(0,0,0,0.08);
+}
+popover > arrow { background-color: @tos_glass; border: 1px solid @tos_glass_rim; }
+popover modelbutton, popover.menu modelbutton {
+  min-height: 40px; padding: 0 14px; border-radius: 14px; color: @tos_label; font-size: 16px;
+}
+popover modelbutton:hover { background-color: @tos_fill3; }
+popover modelbutton:active { background-color: @tos_fill2; }
+popover separator { margin: 6px 12px; }
+popover button { margin: 2px 0; }
+
+menu, .menu, .context-menu {
+  background-color: @tos_popover_bg;
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 18px;
+  padding: 8px;
+  margin: 4px;
+  color: @tos_label;
+}
+menu menuitem, .menu menuitem {
+  min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 16px;
+}
+menu menuitem:hover, .menu menuitem:hover { background-color: @tos_fill3; color: @tos_label; }
+menu menuitem label { color: inherit; }
+menu menuitem.destructive, menu menuitem.destructive label { color: @tos_red; }
+menu separator { margin: 6px 10px; }
+menubar { background: transparent; box-shadow: none; padding: 0 8px; }
+menubar > menuitem { min-height: 30px; padding: 0 10px; border-radius: 10px; font-weight: 500; }
+menubar > menuitem:hover { background-color: @tos_fill3; box-shadow: none; }
+tooltip, tooltip.background {
+  background-color: rgba(30,30,32,0.92); color: #FFFFFF; border-radius: 10px; padding: 6px 10px; border: none;
+  font-size: 13px;
+}
+tooltip * { color: #FFFFFF; }
+
+/* ---------- sheets (modals) ----------
+   A GtkWindow/GtkDialog with style class "sheet" (or a GtkBox inside an overlay). */
+.sheet, window.sheet, dialog.sheet {
+  background-color: @tos_bg;
+  border-radius: 32px;
+  padding: 0;
+}
+.sheet .sheet-grabber, .sheet-grabber {
+  min-width: 36px; min-height: 5px; margin: 6px 0 0 0; border-radius: 999px; background-color: @tos_label4;
+}
+.sheet headerbar, .sheet .toolbar-glass { background-color: transparent; }
+.dimming { background-color: @tos_dim; }
+
+/* ---------- alerts (iOS 26: left-aligned text, side-by-side capsules) ---------- */
+messagedialog, messagedialog.background, dialog.alert, dialog.alert.background {
+  background-color: @tos_bg;
+  border-radius: 0;   /* the window itself is rounded by the shell */
+  padding: 0;
+}
+.alert { background-color: @tos_glass; border-radius: 34px; padding: 0; }
+messagedialog .titlebar, dialog.alert .titlebar, messagedialog headerbar {
+  min-height: 12px; background-color: @tos_bg; background-image: none; box-shadow: none; border: none; border-radius: 0;
+}
+messagedialog .dialog-vbox, .alert .dialog-vbox { padding: 22px 22px 0 22px; }
+messagedialog label.title, .alert label.title, messagedialog .titlebar label.title {
+  font-size: 17px; font-weight: 600; color: @tos_label;
+}
+messagedialog box.vertical > label, messagedialog .message-area label { font-size: 15px; color: @tos_label; }
+messagedialog .message-area { padding: 0; }
+messagedialog .dialog-action-area, messagedialog .dialog-action-box, .alert .dialog-action-area {
+  padding: 16px 18px 18px 18px; margin: 0;
+}
+messagedialog .dialog-action-area button, .alert .dialog-action-area button,
+messagedialog .dialog-action-box button {
+  min-height: 46px; border-radius: 999px; margin: 0 4px;
+  background-color: @tos_fill3; color: @tos_label; font-weight: 500;
+}
+messagedialog .dialog-action-area > button,
+messagedialog .dialog-action-area > button:first-child,
+messagedialog .dialog-action-area > button:last-child,
+messagedialog.csd .dialog-action-area > button,
+messagedialog.csd .dialog-action-area > button:first-child,
+messagedialog.csd .dialog-action-area > button:last-child,
+messagedialog.csd .dialog-action-area > button:first-child:not(:only-child),
+messagedialog.csd .dialog-action-area > button:last-child:not(:only-child),
+messagedialog .dialog-action-area.linked > button:first-child:not(:only-child),
+messagedialog .dialog-action-area.linked > button:last-child:not(:only-child) {
+  border-radius: 999px; margin: 0 5px; border: none; border-style: none;
+}
+messagedialog.csd, messagedialog.solid-csd, messagedialog.csd.background { border: none; box-shadow: none; padding: 0; border-radius: 0; }
+messagedialog .dialog-action-area button.suggested-action,
+messagedialog .dialog-action-box button.suggested-action,
+.alert .dialog-action-area button.suggested-action {
+  background-color: @tos_tint; color: #FFFFFF; font-weight: 600;
+}
+messagedialog .dialog-action-area button.destructive-action { background-color: rgba(255,56,60,0.12); color: @tos_red; }
+dialog .dialog-action-area { padding: 12px; }
+dialog headerbar { background-color: @tos_bg; }
+
+/* ---------- infobar / banners (notification style) ---------- */
+infobar, .banner {
+  background-color: @tos_glass; border-radius: 22px; margin: 8px; border: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+}
+infobar > revealer > box { background: transparent; padding: 10px 14px; border: none; }
+infobar.error > revealer > box { color: @tos_red; }
+
+/* ---------- misc stock widgets ---------- */
+frame > border, .frame { border: none; border-radius: 16px; box-shadow: none; }
+paned > separator { background-color: @tos_separator; min-width: 1px; min-height: 1px; background-image: none; }
+actionbar > revealer > box { background-color: @tos_grouped_bg; border-top: 1px solid @tos_separator; padding: 8px 12px; }
+searchbar > revealer > box { background-color: @tos_grouped_bg; border: none; padding: 8px 16px; box-shadow: none; }
+calendar { border-radius: 16px; border: none; background-color: @tos_bg; padding: 6px; }
+calendar:selected { background-color: @tos_tint; color: #FFFFFF; border-radius: 999px; }
+calendar.header { background: transparent; border: none; }
+expander title arrow { color: @tos_label3; }
+filechooser .path-bar button { border-radius: 999px; min-height: 30px; }
+filechooser, filechooser placessidebar { background-color: @tos_bg; }
+colorswatch { border-radius: 999px; }
+rubberband, .rubberband { background-color: rgba(0,136,255,0.15); border: 1px solid @tos_tint; border-radius: 6px; }
+cursor-handle { background-color: @tos_tint; border-radius: 999px; }
+
+/* VTE terminals using GtkStyle: keep them dark-on-light neutral */
+vte-terminal { padding: 12px; background-color: @tos_bg; color: @tos_label; }

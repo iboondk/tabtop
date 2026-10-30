@@ -1,0 +1,11 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+N=/proc/1/root/sys/class/net/wlan0
+case "$1" in
+  get) [ "$(cat $N/operstate 2>/dev/null)" = "down" ] && echo 0 || { [ -d $N ] && echo 1 || echo 0; } ;;
+  off) wpa_cli -i wlan0 disconnect >/dev/null 2>&1; killall udhcpc 2>/dev/null; ifconfig wlan0 down ;;
+  on)  ifconfig wlan0 up
+       pidof wpa_supplicant >/dev/null || { mkdir -p /var/run/wpa_supplicant; wpa_supplicant -B -i wlan0 -D wext -c /etc/wpa_supplicant/wpa_supplicant.conf; }
+       wpa_cli -i wlan0 reconnect >/dev/null 2>&1
+       (sleep 6; udhcpc -i wlan0 -b -s /usr/share/udhcpc/default.script) >/dev/null 2>&1 & ;;
+esac

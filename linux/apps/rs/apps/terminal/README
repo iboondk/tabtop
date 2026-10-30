@@ -1,0 +1,1 @@
+Terminal: st wrapper with OS font and title. Source: build/apps/rs/apps/terminal (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/terminal/run

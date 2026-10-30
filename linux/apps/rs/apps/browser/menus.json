@@ -1,0 +1,70 @@
+{
+ "app": "Browser",
+ "menus": [
+  {
+   "title": "Browser",
+   "items": [
+    {
+     "label": "Quit Browser",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "New Window",
+     "shortcut": "Ctrl+N",
+     "action": "key:ctrl+n"
+    },
+    {
+     "label": "New Tab",
+     "shortcut": "Ctrl+T",
+     "action": "key:ctrl+t"
+    },
+    {
+     "label": "Close Tab",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "View",
+   "items": [
+    {
+     "label": "Reload",
+     "shortcut": "F5",
+     "action": "key:F5"
+    },
+    {
+     "label": "Zoom In",
+     "shortcut": "Ctrl+plus",
+     "action": "key:ctrl+plus"
+    },
+    {
+     "label": "Zoom Out",
+     "shortcut": "Ctrl+minus",
+     "action": "key:ctrl+minus"
+    }
+   ]
+  },
+  {
+   "title": "History",
+   "items": [
+    {
+     "label": "Back",
+     "shortcut": "Alt+Left",
+     "action": "key:alt+Left"
+    },
+    {
+     "label": "Forward",
+     "shortcut": "Alt+Right",
+     "action": "key:alt+Right"
+    }
+   ]
+  }
+ ]
+}

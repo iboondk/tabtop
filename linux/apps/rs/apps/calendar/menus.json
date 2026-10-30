@@ -1,0 +1,54 @@
+{
+ "app": "Calendar",
+ "menus": [
+  {
+   "title": "Calendar",
+   "items": [
+    {
+     "label": "About Calendar"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Calendar",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Calendar Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/calendar/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# respawn wrapper: first start shows the lock screen, crashes restart the shell unlocked
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DISPLAY=${DISPLAY:-:0} HOME=/root XCURSOR_THEME=TabletDot XCURSOR_SIZE=24
+# GTK3 image loading: Alpine's gdk-pixbuf 2.44 needs glycin loaders (absent) -> any GTK icon
+# (even GtkSwitch's) aborts the app. A loader-capable gdk-pixbuf 2.42 lives in /opt/pixbuf-compat.
+if [ -f /opt/pixbuf-compat/loaders.cache ]; then
+  export LD_LIBRARY_PATH=/opt/pixbuf-compat/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  export GDK_PIXBUF_MODULE_FILE=/opt/pixbuf-compat/loaders.cache
+fi
+export NO_AT_BRIDGE=1 GTK_OVERLAY_SCROLLING=1
+arg=${TSHELL_FIRST_ARG---lock}
+while :; do
+  /root/ui/bin/tshell $arg >> /tmp/tshell.log 2>&1
+  [ -f /tmp/tshell.stop ] && exit 0
+  arg=; sleep 1
+done

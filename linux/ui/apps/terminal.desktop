@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Icon=/root/ui/icons/terminal.png
+Exec=st -f "DejaVu Sans Mono:size=15" -e sh

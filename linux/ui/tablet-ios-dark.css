@@ -1,0 +1,30 @@
+/* tablet-ios-dark.css — load AFTER tablet-ios.css for dark mode (colors only). */
+@define-color tos_bg              #000000;
+@define-color tos_bg2             #1C1C1E;
+@define-color tos_bg3             #2C2C2E;
+@define-color tos_grouped_bg      #000000;
+@define-color tos_grouped_bg2     #1C1C1E;
+@define-color tos_label           #FFFFFF;
+@define-color tos_label2          rgba(235,235,245,0.60);
+@define-color tos_label3          rgba(235,235,245,0.30);
+@define-color tos_label4          rgba(235,235,245,0.16);
+@define-color tos_separator       rgba(84,84,88,0.65);
+@define-color tos_separator_opaque #38383A;
+@define-color tos_fill            rgba(120,120,128,0.36);
+@define-color tos_fill2           rgba(120,120,128,0.32);
+@define-color tos_fill3           rgba(118,118,128,0.24);
+@define-color tos_fill4           rgba(118,118,128,0.18);
+@define-color tos_tint            #0091FF;
+@define-color tos_tint_pressed    #0A7BE0;
+@define-color tos_tint_soft       rgba(0,145,255,0.22);
+@define-color tos_red             #FF4245;
+@define-color tos_green           #30D158;
+@define-color tos_switch_off      #39393D;
+@define-color tos_glass           rgba(36,36,38,0.94);
+@define-color tos_glass_rim       rgba(255,255,255,0.14);
+@define-color tos_popover_bg      #2C2C2E;
+@define-color tos_dim             rgba(0,0,0,0.45);
+headerbar button, .toolbar-glass button, button.glass { background-color: rgba(58,58,60,0.92); color: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+headerbar button:active, button.glass:active { background-color: #48484A; }
+.segmented > button:checked, stackswitcher > button:checked, notebook > header tab:checked { background-color: #636366; }
+scrollbar slider { background-color: rgba(255,255,255,0.35); }

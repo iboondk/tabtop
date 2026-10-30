@@ -1,0 +1,990 @@
+// ios.slint - shared iOS/iPadOS-26-style components for TabletOS apps.
+// Colors/radii/sizes follow /root/ui/design-tokens.json ("TabletOS Glass").
+
+export global Theme {
+    in-out property <bool> dark: false;
+    in-out property <float> text-scale: 1.0;
+    // backgrounds
+    out property <color> bg: dark ? #000000 : #F2F2F7;          // groupedBackground
+    out property <color> card: dark ? #1C1C1E : #FFFFFF;         // secondaryGroupedBackground
+    out property <color> card2: dark ? #2C2C2E : #F2F2F7;        // tertiaryGroupedBackground
+    out property <color> plain: dark ? #000000 : #FFFFFF;        // background
+    out property <color> elevated: dark ? #2C2C2E : #FFFFFF;     // sheets, alerts
+    // labels
+    out property <color> label: dark ? #FFFFFF : #000000;
+    out property <color> label2: dark ? #EBEBF599 : #3C3C4399;
+    out property <color> label3: dark ? #EBEBF54D : #3C3C434D;
+    out property <color> sep: dark ? #38383A : #C6C6C8;
+    out property <color> fill: dark ? #7878805C : #78788033;
+    out property <color> fill2: dark ? #78788052 : #78788029;
+    out property <color> fill3: dark ? #7676803D : #7676801F;
+    out property <color> pressed: dark ? #3A3A3C : #E5E5EA;
+    out property <color> dim: dark ? #00000073 : #00000033;
+    // accents
+    out property <color> tint: dark ? #0091FF : #0088FF;
+    out property <color> red: dark ? #FF4245 : #FF383C;
+    out property <color> orange: dark ? #FF9230 : #FF8D28;
+    out property <color> yellow: dark ? #FFD600 : #FFCC00;
+    out property <color> green: dark ? #30D158 : #34C759;
+    out property <color> mint: dark ? #00DAC3 : #00C8B3;
+    out property <color> teal: dark ? #00D2E0 : #00C3D0;
+    out property <color> cyan: dark ? #3CD3FE : #00C0E8;
+    out property <color> indigo: dark ? #6D7CFF : #6155F5;
+    out property <color> purple: dark ? #DB34F2 : #CB30E0;
+    out property <color> pink: dark ? #FF375F : #FF2D55;
+    out property <color> gray: #8E8E93;
+    out property <color> switch-off: dark ? #39393D : #E9E9EA;
+    // type scale (px == design points on this screen)
+    out property <length> large-title: 26px * text-scale;
+    out property <length> title1: 22px * text-scale;
+    out property <length> title2: 19px * text-scale;
+    out property <length> title3: 17px * text-scale;
+    out property <length> body: 15px * text-scale;
+    out property <length> callout: 14px * text-scale;
+    out property <length> subhead: 13px * text-scale;
+    out property <length> footnote: 12px * text-scale;
+    out property <length> caption: 11px * text-scale;
+    // metrics
+    out property <length> row-h: 40px;
+    out property <length> nav-h: 48px;
+    out property <length> r-group: 12px;
+    out property <length> r-control: 8px;
+    out property <length> r-card: 12px;
+    out property <length> r-sheet: 16px;
+    out property <length> inset: 20px;
+}
+
+export global IconData {
+    pure public function path(n: string) -> string {
+        if (n == "wifi") { return "M1.4 9.4 A15 15 0 0 1 22.6 9.4 M4.9 12.9 A10 10 0 0 1 19.1 12.9 M8.5 16.5 A5 5 0 0 1 15.5 16.5 M11 20 A1 1 0 1 0 13 20 A1 1 0 1 0 11 20"; }
+        if (n == "bluetooth") { return "M7 7 L17 17 L12 22 L12 2 L17 7 L7 17"; }
+        if (n == "sun") { return "M8 12 A4 4 0 1 0 16 12 A4 4 0 1 0 8 12 M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M4.9 4.9 L6.3 6.3 M17.7 17.7 L19.1 19.1 M4.9 19.1 L6.3 17.7 M17.7 6.3 L19.1 4.9"; }
+        if (n == "sun-small") { return "M9.5 12 A2.5 2.5 0 1 0 14.5 12 A2.5 2.5 0 1 0 9.5 12 M12 6 V7 M12 17 V18 M6 12 H7 M17 12 H18 M7.8 7.8 L8.5 8.5 M15.5 15.5 L16.2 16.2 M7.8 16.2 L8.5 15.5 M15.5 8.5 L16.2 7.8"; }
+        if (n == "speaker") { return "M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 A4 4 0 0 1 16 15 M19 6 A8.5 8.5 0 0 1 19 18"; }
+        if (n == "speaker-low") { return "M3 9 H7 L12 5 V19 L7 15 H3 Z"; }
+        if (n == "battery") { return "M2.5 7 H18.5 A1.5 1.5 0 0 1 20 8.5 V15.5 A1.5 1.5 0 0 1 18.5 17 H2.5 A1.5 1.5 0 0 1 1 15.5 V8.5 A1.5 1.5 0 0 1 2.5 7 Z M22.5 10.5 V13.5"; }
+        if (n == "bolt") { return "M13 2 L4 14 H11 L10 22 L19 10 H12 Z"; }
+        if (n == "info") { return "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 M12 11 V17 M12 7 V8"; }
+        if (n == "gear") { return "M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 M4.5 12 A7.5 7.5 0 1 0 19.5 12 A7.5 7.5 0 1 0 4.5 12 M12 1.5 V4.5 M12 19.5 V22.5 M1.5 12 H4.5 M19.5 12 H22.5 M4.6 4.6 L6.7 6.7 M17.3 17.3 L19.4 19.4 M4.6 19.4 L6.7 17.3 M17.3 6.7 L19.4 4.6"; }
+        if (n == "clock") { return "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 M12 6 V12 L16 14"; }
+        if (n == "chevron-right") { return "M9 5 L16 12 L9 19"; }
+        if (n == "chevron-left") { return "M15 4 L7 12 L15 20"; }
+        if (n == "chevron-down") { return "M5 9 L12 16 L19 9"; }
+        if (n == "chevron-up") { return "M5 15 L12 8 L19 15"; }
+        if (n == "folder") { return "M2.5 6 A1.5 1.5 0 0 1 4 4.5 H9 L11 6.5 H20 A1.5 1.5 0 0 1 21.5 8 V18 A1.5 1.5 0 0 1 20 19.5 H4 A1.5 1.5 0 0 1 2.5 18 Z"; }
+        if (n == "doc") { return "M6 2.5 H14 L19 7.5 V21.5 H6 Z M14 2.5 V7.5 H19 M9 12 H16 M9 15.5 H16 M9 19 H13"; }
+        if (n == "image") { return "M3 4.5 H21 V19.5 H3 Z M3 16 L9 10.5 L14 15 L17 12.5 L21 16 M15 8.5 A1.5 1.5 0 1 0 18 8.5 A1.5 1.5 0 1 0 15 8.5"; }
+        if (n == "music") { return "M9 18 V5 L20 3 V16 M3 18 C3 16.34 4.34 15 6 15 C7.66 15 9 16.34 9 18 C9 19.66 7.66 21 6 21 C4.34 21 3 19.66 3 18 Z M14 16 C14 14.34 15.34 13 17 13 C18.66 13 20 14.34 20 16 C20 17.66 18.66 19 17 19 C15.34 19 14 17.66 14 16 Z"; }
+        if (n == "film") { return "M3 4.5 H21 V19.5 H3 Z M7 4.5 V19.5 M17 4.5 V19.5 M3 9.5 H7 M3 14.5 H7 M17 9.5 H21 M17 14.5 H21"; }
+        if (n == "archive") { return "M3 4 H21 V8 H3 Z M4.5 8 V20 H19.5 V8 M10 12 H14"; }
+        if (n == "trash") { return "M3.5 6 H20.5 M9 6 V3.5 H15 V6 M5.5 6 L6.8 21 H17.2 L18.5 6 M10 10 V17 M14 10 V17"; }
+        if (n == "plus") { return "M12 4.5 V19.5 M4.5 12 H19.5"; }
+        if (n == "minus") { return "M4.5 12 H19.5"; }
+        if (n == "search") { return "M4 10.5 A6.5 6.5 0 1 0 17 10.5 A6.5 6.5 0 1 0 4 10.5 M15.2 15.2 L21 21"; }
+        if (n == "play") { return "M7 4 L20 12 L7 20 Z"; }
+        if (n == "pause") { return "M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z"; }
+        if (n == "next") { return "M3 5 L12 12 L3 19 Z M12 5 L21 12 L12 19 Z"; }
+        if (n == "prev") { return "M21 5 L12 12 L21 19 Z M12 5 L3 12 L12 19 Z"; }
+        if (n == "stop") { return "M6 6 H18 V18 H6 Z"; }
+        if (n == "lock") { return "M5 11 H19 V21 H5 Z M8 11 V7.5 A4 4 0 0 1 16 7.5 V11"; }
+        if (n == "power") { return "M6.6 6.2 A8 8 0 1 0 17.4 6.2 M12 2.5 V12"; }
+        if (n == "restart") { return "M20 12 A8 8 0 1 1 17.6 6.3 M20.5 3 V8 H15.5"; }
+        if (n == "check") { return "M4.5 12.5 L9.5 17.5 L19.5 6.5"; }
+        if (n == "close") { return "M6 6 L18 18 M18 6 L6 18"; }
+        if (n == "pencil") { return "M4 20 L5 15 L16 4 L20 8 L9 19 Z M14 6 L18 10"; }
+        if (n == "compose") { return "M11 4 H5 A1 1 0 0 0 4 5 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V13 M10 14 L10.5 11 L18.5 3 L21 5.5 L13 13.5 Z"; }
+        if (n == "home") { return "M3 11 L12 3 L21 11 M5.5 9 V21 H18.5 V9 M10 21 V15 H14 V21"; }
+        if (n == "download") { return "M12 3 V15 M7 10 L12 15 L17 10 M4 20 H20"; }
+        if (n == "drive") { return "M3 13 L6 5 H18 L21 13 V19 H3 Z M3 13 H21 M17 16 H18"; }
+        if (n == "grid") { return "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z"; }
+        if (n == "list") { return "M8 6 H21 M8 12 H21 M8 18 H21 M3 6 H4 M3 12 H4 M3 18 H4"; }
+        if (n == "copy") { return "M8 8 H20 V20 H8 Z M16 8 V4 H4 V16 H8"; }
+        if (n == "move") { return "M2.5 6 A1.5 1.5 0 0 1 4 4.5 H9 L11 6.5 H20 A1.5 1.5 0 0 1 21.5 8 V18 A1.5 1.5 0 0 1 20 19.5 H4 A1.5 1.5 0 0 1 2.5 18 Z M8 13 H16 M13 10 L16 13 L13 16"; }
+        if (n == "star") { return "M12 2.5 L14.9 8.6 L21.5 9.3 L16.6 13.8 L18 20.4 L12 17 L6 20.4 L7.4 13.8 L2.5 9.3 L9.1 8.6 Z"; }
+        if (n == "moon") { return "M20 14.5 A8.5 8.5 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5 Z"; }
+        if (n == "textsize") { return "M2.5 19 L8 5 L13.5 19 M4.5 14 H11.5 M14.5 19 L18 11 L21.5 19 M15.7 16.3 H20.3"; }
+        if (n == "cpu") { return "M7 7 H17 V17 H7 Z M10 10 H14 V14 H10 Z M10 3.5 V7 M14 3.5 V7 M10 17 V20.5 M14 17 V20.5 M3.5 10 H7 M3.5 14 H7 M17 10 H20.5 M17 14 H20.5"; }
+        if (n == "memory") { return "M3 7 H21 V16 H3 Z M7 16 V19 M12 16 V19 M17 16 V19 M7 10 V13 M11 10 V13 M15 10 V13"; }
+        if (n == "calendar") { return "M3.5 5.5 H20.5 V20.5 H3.5 Z M3.5 10 H20.5 M8 3 V7.5 M16 3 V7.5"; }
+        if (n == "bell") { return "M6 17 V11 A6 6 0 0 1 18 11 V17 L20 19 H4 Z M10 21.5 H14"; }
+        if (n == "stopwatch") { return "M4.5 13.5 A7.5 7.5 0 1 0 19.5 13.5 A7.5 7.5 0 1 0 4.5 13.5 M12 13.5 V9.5 M9.5 2.5 H14.5 M12 2.5 V6"; }
+        if (n == "timer") { return "M3 12 A9 9 0 1 0 12 3 V7 M7 7 L12 12"; }
+        if (n == "globe") { return "M2 12 A10 10 0 1 0 22 12 A10 10 0 1 0 2 12 M2 12 H22 M12 2 A15 10 0 0 1 12 22 A15 10 0 0 1 12 2"; }
+        if (n == "more") { return "M4 11 H6 V13 H4 Z M11 11 H13 V13 H11 Z M18 11 H20 V13 H18 Z"; }
+        if (n == "sidebar") { return "M3 4.5 H21 V19.5 H3 Z M9 4.5 V19.5"; }
+        if (n == "keyboard") { return "M2 6 H22 V18 H2 Z M5 9 H6 M8 9 H9 M11 9 H12 M14 9 H15 M17 9 H18 M5 12 H6 M8 12 H9 M11 12 H12 M14 12 H15 M17 12 H18 M7 15 H17"; }
+        if (n == "terminal") { return "M3 4.5 H21 V19.5 H3 Z M6.5 9 L10 12 L6.5 15 M12 15.5 H17"; }
+        if (n == "flag") { return "M5 21 V4 M5 4 H17 L14.5 8 L17 12 H5"; }
+        if (n == "reset") { return "M4 12 A8 8 0 1 0 6.4 6.3 M3.5 3 V8 H8.5"; }
+        if (n == "eye") { return "M1.5 12 Q12 2 22.5 12 Q12 22 1.5 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12"; }
+        if (n == "up") { return "M12 20 V5 M5.5 11 L12 4.5 L18.5 11"; }
+        if (n == "zoom-in") { return "M4 10.5 A6.5 6.5 0 1 0 17 10.5 A6.5 6.5 0 1 0 4 10.5 M15.2 15.2 L21 21 M10.5 7.5 V13.5 M7.5 10.5 H13.5"; }
+        if (n == "zoom-out") { return "M4 10.5 A6.5 6.5 0 1 0 17 10.5 A6.5 6.5 0 1 0 4 10.5 M15.2 15.2 L21 21 M7.5 10.5 H13.5"; }
+        if (n == "shuffle") { return "M3 7 H7 L15 17 H21 M3 17 H7 L9.5 14 M13.5 10 L15 8 H21 M18 5 L21 8 L18 11 M18 14 L21 17 L18 20"; }
+        if (n == "repeat") { return "M4 11 V9 A2 2 0 0 1 6 7 H20 M17 4 L20 7 L17 10 M20 13 V15 A2 2 0 0 1 18 17 H4 M7 14 L4 17 L7 20"; }
+        if (n == "camera") { return "M3 7.5 H7 L9 5 H15 L17 7.5 H21 V19 H3 Z M8.5 13 A3.5 3.5 0 1 0 15.5 13 A3.5 3.5 0 1 0 8.5 13"; }
+        if (n == "screenshot") { return "M3 8 V3 H8 M16 3 H21 V8 M21 16 V21 H16 M8 21 H3 V16 M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12"; }
+        if (n == "hand") { return "M8 13 V5.5 A1.5 1.5 0 0 1 11 5.5 V11 M11 10 V4 A1.5 1.5 0 0 1 14 4 V10 M14 10 V5 A1.5 1.5 0 0 1 17 5 V14 A7 7 0 0 1 10 21 C7 21 5.5 19 3.5 15.5 C2.8 14.2 4.5 13 5.5 14 L8 16"; }
+        if (n == "accessibility") { return "M10.5 4 A1.5 1.5 0 1 0 13.5 4 A1.5 1.5 0 1 0 10.5 4 M5 8 L12 9.5 L19 8 M12 9.5 V14 L8.5 21 M12 14 L15.5 21"; }
+        if (n == "update") { return "M12 3 A9 9 0 1 0 21 12 M12 7 V13 L15.5 15 M17 3 H21 V7"; }
+        return "M4 4 H20 V20 H4 Z";
+    }
+    pure public function filled(n: string) -> bool {
+        return n == "play" || n == "pause" || n == "next" || n == "prev" || n == "stop" || n == "bolt" || n == "star" || n == "moon";
+    }
+}
+
+// A line icon drawn from IconData on a 24x24 grid.
+export component Icon {
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    in property <string> name;
+    in property <color> color: Theme.label;
+    in property <length> size: 22px;
+    in property <length> stroke: 2px;
+    width: size;
+    height: size;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: IconData.path(root.name);
+        stroke: IconData.filled(root.name) ? transparent : root.color;
+        stroke-width: root.stroke;
+        fill: IconData.filled(root.name) ? root.color : transparent;
+    }
+}
+
+// Rounded colored tile with a white icon (Settings-style row icon).
+export component IconTile inherits Rectangle {
+    in property <string> name;
+    in property <color> tile: Theme.tint;
+    in property <length> size: 26px;
+    width: size;
+    height: size;
+    border-radius: size * 0.27;
+    background: tile;
+    Icon {
+        name: root.name;
+        color: white;
+        size: root.size * 0.66;
+        stroke: 1.8px;
+    }
+}
+
+export component Separator inherits Rectangle {
+    height: 1px;
+    background: Theme.sep;
+}
+
+// Text-only or icon button in the tint color (toolbar / nav bar style).
+export component PlainButton {
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    in property <string> text;
+    in property <string> icon;
+    in property <color> color: Theme.tint;
+    in property <bool> enabled: true;
+    in property <bool> bold: false;
+    callback clicked();
+    min-width: 36px;
+    min-height: 36px;
+    Rectangle {
+        border-radius: 8px;
+        background: ta.pressed ? Theme.fill3 : transparent;
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        alignment: center;
+        if root.icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            color: root.enabled ? root.color : Theme.label3;
+            size: 24px;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.enabled ? root.color : Theme.label3;
+            font-size: Theme.body;
+            font-weight: root.bold ? 600 : 400;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Capsule button: kind = "filled" | "tinted" | "gray" | "destructive" | "destructive-tinted"
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> kind: "filled";
+    in property <bool> enabled: true;
+    in property <length> h: 32px;
+    callback clicked();
+    min-height: h;
+    min-width: 36px;
+    border-radius: h / 2;
+    property <color> base: kind == "filled" ? Theme.tint
+        : kind == "destructive" ? Theme.red
+        : kind == "tinted" ? Theme.tint.with-alpha(0.15)
+        : kind == "destructive-tinted" ? Theme.red.with-alpha(0.15)
+        : Theme.fill2;
+    property <color> fg: kind == "filled" || kind == "destructive" ? white
+        : kind == "tinted" ? Theme.tint
+        : kind == "destructive-tinted" ? Theme.red
+        : Theme.label;
+    background: !enabled ? Theme.fill3 : ta.pressed ? base.darker(0.2) : base;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 8px;
+        alignment: center;
+        if root.icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            color: root.enabled ? root.fg : Theme.label3;
+            size: 20px;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.enabled ? root.fg : Theme.label3;
+            font-size: Theme.body;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Round glass-like toolbar button with icon.
+export component CircleButton {
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    in property <string> icon;
+    in property <color> color: Theme.label;
+    in property <color> bg: Theme.fill3;
+    in property <length> size: 36px;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: size;
+    height: size;
+    Rectangle {
+        border-radius: root.size / 2;
+        background: ta.pressed ? Theme.fill : root.bg;
+    }
+    Icon {
+        name: root.icon;
+        color: root.enabled ? root.color : Theme.label3;
+        size: root.size * 0.5;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// iOS switch (56x30 per tokens)
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: !enabled ? Theme.fill3 : checked ? Theme.green : Theme.switch-off;
+    Rectangle {
+        x: root.checked ? root.width - self.width - 2px : 2px;
+        y: 2px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: white;
+        border-width: 1px;
+        border-color: #0000001f;
+    }
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+// Horizontal slider. value in [minimum, maximum].
+export component SliderBar {
+    in-out property <float> value: 0.5;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <bool> enabled: true;
+    in property <color> color: Theme.tint;
+    callback changed(float);
+    callback released(float);
+    min-height: 36px;
+    min-width: 120px;
+    property <float> frac: (value - minimum) / max(0.0001, maximum - minimum);
+    property <length> knob: 20px;
+    Rectangle {
+        x: root.knob / 2;
+        width: root.width - root.knob;
+        height: 6px;
+        y: (root.height - self.height) / 2;
+        border-radius: 3px;
+        background: Theme.fill;
+        Rectangle {
+            x: 0;
+            width: parent.width * root.frac;
+            border-radius: 3px;
+            background: root.enabled ? root.color : Theme.label3;
+        }
+    }
+    Rectangle {
+        x: (root.width - root.knob) * root.frac;
+        y: (root.height - self.height) / 2;
+        width: root.knob;
+        height: root.knob;
+        border-radius: root.knob / 2;
+        background: white;
+        border-width: 1px;
+        border-color: Theme.dark ? #00000040 : #0000002e;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        function set(px: length) {
+            root.value = root.minimum + max(0, min(1, (px - root.knob / 2) / (root.width - root.knob))) * (root.maximum - root.minimum);
+            root.changed(root.value);
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { self.set(self.mouse-x); }
+            if (e.kind == PointerEventKind.up) { root.released(root.value); }
+        }
+        moved => { if (self.pressed) { self.set(self.mouse-x); } }
+    }
+}
+
+// Segmented control
+export component Segmented inherits Rectangle {
+    in property <[string]> items;
+    in-out property <int> index: 0;
+    in property <length> h: 28px;
+    callback selected(int);
+    min-height: h;
+    min-width: items.length * 70px;
+    border-radius: h / 2;
+    background: Theme.fill3;
+    property <length> seg-w: (self.width - 4px) / max(1, items.length);
+    Rectangle {
+        x: 2px + root.index * root.seg-w;
+        y: 2px;
+        width: root.seg-w;
+        height: root.height - 4px;
+        border-radius: self.height / 2;
+        background: Theme.dark ? #636366 : white;
+    }
+    for it[i] in root.items: Rectangle {
+        x: 2px + i * root.seg-w;
+        width: root.seg-w;
+        Text {
+            text: it;
+            font-size: Theme.subhead;
+            font-weight: i == root.index ? 600 : 500;
+            color: Theme.label;
+        }
+        TouchArea {
+            clicked => {
+                root.index = i;
+                root.selected(i);
+            }
+        }
+    }
+}
+
+// Text field with placeholder (rounded fill, 44px).
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> password: false;
+    in property <string> icon;
+    in property <bool> mono: false;
+    in property <bool> enabled: true;
+    callback accepted(string);
+    callback edited(string);
+    out property <bool> has-focus: input.has-focus;
+    forward-focus: input;
+    min-height: 32px;
+    border-radius: Theme.r-control;
+    background: Theme.fill3;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        if root.icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            color: Theme.label2;
+            size: 20px;
+        }
+        Rectangle {
+            Text {
+                x: 0;
+                width: parent.width;
+                text: root.placeholder;
+                visible: input.text == "";
+                color: Theme.label3;
+                font-size: Theme.body;
+                vertical-alignment: center;
+            }
+            input := TextInput {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                enabled: root.enabled;
+                color: Theme.label;
+                font-size: Theme.body;
+                font-family: root.mono ? "DejaVu Sans Mono" : "Inter Variable";
+                vertical-alignment: center;
+                input-type: root.password ? InputType.password : InputType.text;
+                single-line: true;
+                selection-background-color: Theme.tint.with-alpha(0.3);
+                accepted => { root.accepted(self.text); }
+                edited => { root.edited(self.text); }
+            }
+        }
+    }
+}
+
+// Section header label above a grouped list
+export component SectionHeader inherits Text {
+    font-size: Theme.footnote;
+    color: Theme.label2;
+    font-weight: 500;
+}
+
+// Grouped inset list card. Put Row/ToggleRow/... inside.
+export component Section inherits VerticalLayout {
+    in property <string> header;
+    in property <string> footer;
+    spacing: 6px;
+    padding-bottom: 28px;
+    if root.header != "": HorizontalLayout {
+        padding-left: 16px;
+        SectionHeader { text: root.header; }
+    }
+    Rectangle {
+        background: Theme.card;
+        border-radius: Theme.r-group;
+        clip: true;
+        VerticalLayout {
+            @children
+        }
+    }
+    if root.footer != "": HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        Text {
+            text: root.footer;
+            font-size: Theme.footnote;
+            color: Theme.label2;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Standard list row. Use sep:false on the last row of a Section.
+export component Row inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> value;
+    in property <string> icon;
+    in property <color> icon-bg: Theme.tint;
+    in property <bool> chevron: false;
+    in property <bool> check: false;
+    in property <bool> sep: true;
+    in property <bool> tappable: true;
+    in property <color> title-color: Theme.label;
+    in property <bool> centered: false;
+    callback clicked();
+    min-height: root.subtitle != "" ? 52px : Theme.row-h;
+    background: ta.pressed && tappable ? Theme.pressed : transparent;
+    ta := TouchArea {
+        enabled: root.tappable;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        if root.icon != "": IconTile {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            tile: root.icon-bg;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.title;
+                color: root.title-color;
+                font-size: Theme.body;
+                overflow: elide;
+                horizontal-alignment: root.centered ? center : left;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                color: Theme.label2;
+                font-size: Theme.subhead;
+                overflow: elide;
+            }
+        }
+        if root.value != "": Text {
+            text: root.value;
+            color: Theme.label2;
+            font-size: Theme.body;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+            max-width: 360px;
+        }
+        if root.check: Icon {
+            y: (parent.height - self.height) / 2;
+            name: "check";
+            color: Theme.tint;
+            size: 20px;
+            stroke: 2.4px;
+        }
+        if root.chevron: Icon {
+            y: (parent.height - self.height) / 2;
+            name: "chevron-right";
+            color: Theme.label3;
+            size: 16px;
+            stroke: 2.4px;
+        }
+    }
+    if root.sep: Rectangle {
+        x: root.icon != "" ? 58px : 16px;
+        y: root.height - 1px;
+        width: root.width - self.x;
+        height: 1px;
+        background: Theme.sep;
+    }
+}
+
+export component ToggleRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+    in property <color> icon-bg: Theme.tint;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    in property <bool> sep: true;
+    callback toggled(bool);
+    min-height: root.subtitle != "" ? 52px : Theme.row-h;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        if root.icon != "": IconTile {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            tile: root.icon-bg;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.title;
+                color: Theme.label;
+                font-size: Theme.body;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                color: Theme.label2;
+                font-size: Theme.subhead;
+            }
+        }
+        Toggle {
+            y: (parent.height - self.height) / 2;
+            checked <=> root.checked;
+            enabled: root.enabled;
+            toggled(v) => { root.toggled(v); }
+        }
+    }
+    if root.sep: Rectangle {
+        x: root.icon != "" ? 58px : 16px;
+        y: root.height - 1px;
+        width: root.width - self.x;
+        height: 1px;
+        background: Theme.sep;
+    }
+}
+
+export component SliderRow inherits Rectangle {
+    in property <string> left-icon;
+    in property <string> right-icon;
+    in-out property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <bool> enabled: true;
+    in property <bool> sep: true;
+    callback changed(float);
+    callback released(float);
+    min-height: 44px;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        if root.left-icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.left-icon;
+            color: Theme.label2;
+            size: 20px;
+        }
+        SliderBar {
+            value <=> root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            enabled: root.enabled;
+            changed(v) => { root.changed(v); }
+            released(v) => { root.released(v); }
+        }
+        if root.right-icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.right-icon;
+            color: Theme.label2;
+            size: 26px;
+        }
+    }
+    if root.sep: Rectangle {
+        x: 16px;
+        y: root.height - 1px;
+        width: root.width - self.x;
+        height: 1px;
+        background: Theme.sep;
+    }
+}
+
+// Thin capsule progress/usage bar
+export component Meter {
+    in property <float> value;
+    in property <color> color: Theme.tint;
+    in property <length> h: 8px;
+    height: h;
+    Rectangle {
+        border-radius: root.h / 2;
+        background: Theme.fill;
+        clip: true;
+        Rectangle {
+            x: 0;
+            width: parent.width * max(0, min(1, root.value));
+            border-radius: root.h / 2;
+            background: root.color;
+        }
+    }
+    Rectangle {
+        visible: false;
+        width: 0;
+        border-radius: root.h / 2;
+        background: root.color;
+    }
+}
+
+// Navigation bar: optional back button, centered title, trailing slot via @children.
+export component NavBar inherits Rectangle {
+    in property <string> title;
+    in property <string> back-text;
+    in property <bool> show-back: false;
+    in property <color> bar-bg: Theme.bg;
+    callback back();
+    height: Theme.nav-h;
+    background: bar-bg;
+    Text {
+        text: root.title;
+        font-size: Theme.body;
+        font-weight: 600;
+        color: Theme.label;
+        overflow: elide;
+        width: root.width - 320px;
+        horizontal-alignment: center;
+    }
+    if root.show-back: PlainButton {
+        x: 4px;
+        y: (root.height - self.height) / 2;
+        icon: "chevron-left";
+        text: root.back-text;
+        clicked => { root.back(); }
+    }
+    HorizontalLayout {
+        x: root.width - self.width - 8px;
+        alignment: end;
+        spacing: 4px;
+        @children
+    }
+}
+
+export component LargeTitle inherits Text {
+    font-size: Theme.large-title;
+    font-weight: 700;
+    color: Theme.label;
+}
+
+// A vertical scroll page; content goes in a padded VerticalLayout.
+export component ScrollPage inherits Flickable {
+    in property <length> pad: Theme.inset;
+    in property <length> gap: 0px;
+    content-height: lay.preferred-height;
+    content-width: self.width;
+    lay := VerticalLayout {
+        width: root.width;
+        padding: root.pad;
+        spacing: root.gap;
+        @children
+    }
+}
+
+// Modal sheet with Cancel / title / Done header. Place as last child of the window.
+export component Sheet inherits Rectangle {
+    in property <string> title;
+    in property <string> ok-text: "Done";
+    in property <string> cancel-text: "Cancel";
+    in property <bool> ok-enabled: true;
+    in property <length> sheet-width: 480px;
+    in property <length> sheet-height: 0px; // 0 = fit content
+    callback ok();
+    callback cancel();
+    background: Theme.dim;
+    TouchArea { }
+    card := Rectangle {
+        width: min(root.sheet-width, root.width - 40px);
+        height: root.sheet-height > 0 ? min(root.sheet-height, root.height - 40px) : min(content.preferred-height, root.height - 40px);
+        y: max(20px, (root.height - self.height) / 2);
+        border-radius: Theme.r-sheet;
+        background: Theme.dark ? #1C1C1E : #F2F2F7;
+        border-width: 1px;
+        border-color: Theme.sep;
+        clip: true;
+        content := VerticalLayout {
+            Rectangle {
+                height: 48px;
+                Text {
+                    text: root.title;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.label;
+                }
+                if root.cancel-text != "": PlainButton {
+                    x: 8px;
+                    y: 6px;
+                    text: root.cancel-text;
+                    clicked => { root.cancel(); }
+                }
+                if root.ok-text != "": PlainButton {
+                    x: parent.width - self.width - 8px;
+                    y: 6px;
+                    text: root.ok-text;
+                    bold: true;
+                    enabled: root.ok-enabled;
+                    clicked => { root.ok(); }
+                }
+            }
+            VerticalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-bottom: 20px;
+                spacing: 12px;
+                @children
+            }
+        }
+    }
+}
+
+// Alert dialog: title, message, up to 2 buttons (primary on the right).
+export component Alert inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> primary: "OK";
+    in property <string> secondary: "";
+    in property <bool> destructive: false;
+    callback primary-clicked();
+    callback secondary-clicked();
+    background: Theme.dim;
+    TouchArea { }
+    Rectangle {
+        width: 300px;
+        height: al.preferred-height;
+        border-radius: 14px;
+        background: Theme.elevated;
+        al := VerticalLayout {
+            padding: 22px;
+            spacing: 10px;
+            Text {
+                text: root.title;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: Theme.label;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if root.message != "": Text {
+                text: root.message;
+                font-size: Theme.subhead;
+                color: Theme.label;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                padding-top: 8px;
+                spacing: 10px;
+                if root.secondary != "": Button {
+                    kind: "gray";
+                    text: root.secondary;
+                    clicked => { root.secondary-clicked(); }
+                }
+                Button {
+                    kind: root.destructive ? "destructive" : "filled";
+                    text: root.primary;
+                    clicked => { root.primary-clicked(); }
+                }
+            }
+        }
+    }
+}
+
+// iPadOS-style sidebar entry.
+export component SidebarItem inherits Rectangle {
+    in property <string> title;
+    in property <string> icon;
+    in property <color> icon-bg: Theme.tint;
+    in property <string> value;
+    in property <bool> selected;
+    callback clicked();
+    height: 36px;
+    border-radius: 8px;
+    background: selected ? Theme.tint : ta.pressed ? Theme.pressed : transparent;
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 10px;
+        if root.icon != "": IconTile {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            tile: root.icon-bg;
+            size: 22px;
+        }
+        Text {
+            text: root.title;
+            font-size: Theme.body;
+            color: root.selected ? white : Theme.label;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.value != "": Text {
+            text: root.value;
+            font-size: Theme.subhead;
+            color: root.selected ? #ffffffcc : Theme.label2;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component EmptyState inherits VerticalLayout {
+    in property <string> icon: "info";
+    in property <string> title;
+    in property <string> subtitle;
+    alignment: center;
+    spacing: 10px;
+    HorizontalLayout {
+        alignment: center;
+        Icon {
+            name: root.icon;
+            size: 56px;
+            color: Theme.label3;
+            stroke: 1.6px;
+        }
+    }
+    Text {
+        text: root.title;
+        font-size: Theme.title3;
+        font-weight: 600;
+        color: Theme.label2;
+        horizontal-alignment: center;
+    }
+    if root.subtitle != "": Text {
+        text: root.subtitle;
+        font-size: Theme.subhead;
+        color: Theme.label3;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+// Little floating message at the bottom.
+export component Toast inherits Rectangle {
+    in property <string> text;
+    width: t.preferred-width + 32px;
+    height: 36px;
+    border-radius: 18px;
+    background: Theme.dark ? #3A3A3CF0 : #1C1C1EE6;
+    t := Text {
+        text: root.text;
+        color: white;
+        font-size: Theme.subhead;
+    }
+}
+
+// Multi-line text editor: TextInput in a Flickable that keeps the cursor visible.
+export component Editor inherits Rectangle {
+    in-out property <string> text;
+    in property <bool> mono: false;
+    in property <bool> wrap: true;
+    in property <length> font-size: Theme.body;
+    in property <length> pad: 20px;
+    callback edited(string);
+    forward-focus: ti;
+    background: Theme.plain;
+    fl := Flickable {
+        content-height: max(self.height, ti.preferred-height + root.pad * 2);
+        content-width: root.wrap ? self.width : max(self.width, ti.preferred-width + root.pad * 2);
+        TouchArea {
+            width: fl.content-width;
+            height: fl.content-height;
+            clicked => { ti.focus(); }
+        }
+        ti := TextInput {
+            x: root.pad;
+            y: root.pad;
+            width: root.wrap ? fl.width - root.pad * 2 : max(fl.width - root.pad * 2, self.preferred-width);
+            height: max(fl.height - root.pad * 2, self.preferred-height);
+            text <=> root.text;
+            single-line: false;
+            wrap: root.wrap ? word-wrap : no-wrap;
+            font-size: root.font-size;
+            font-family: root.mono ? "DejaVu Sans Mono" : "Inter Variable";
+            color: Theme.label;
+            selection-background-color: Theme.tint.with-alpha(0.3);
+            vertical-alignment: top;
+            edited => { root.edited(self.text); }
+            cursor-position-changed(pos) => {
+                if (pos.y + root.pad + fl.content-y < 0) {
+                    fl.content-y = -(pos.y);
+                } else if (pos.y + root.pad + 40px + fl.content-y > fl.height) {
+                    fl.content-y = min(0px, fl.height - pos.y - root.pad - 60px);
+                }
+            }
+        }
+    }
+}

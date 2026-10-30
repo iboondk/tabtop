@@ -1,0 +1,32 @@
+! TabletOS Glass X resources
+Xcursor.theme: TabletDot
+Xcursor.size: 24
+Xft.dpi: 96
+Xft.antialias: 1
+Xft.hinting: 1
+Xft.hintstyle: hintslight
+Xft.rgba: none
+! svkbd on-screen keyboard: iPadOS light keyboard colours (RGB565-safe greys)
+svkbd.font: Inter Variable:weight=medium:pixelsize=22
+svkbd.windowbackground: #CFD3D8
+svkbd.windowforeground: #000000
+svkbd.ABCbackground: #FFFFFF
+svkbd.ABCforeground: #000000
+svkbd.ABCshiftbackground: #FFFFFF
+svkbd.ABCshiftforeground: #0088FF
+svkbd.background: #ADB2BD
+svkbd.foreground: #000000
+svkbd.shiftbackground: #ADB2BD
+svkbd.shiftforeground: #0088FF
+svkbd.pressbackground: #8C929C
+svkbd.pressforeground: #000000
+svkbd.pressshiftbackground: #8C929C
+svkbd.pressshiftforeground: #FFFFFF
+svkbd.highlightbackground: #0088FF
+svkbd.highlightforeground: #FFFFFF
+svkbd.highlightshiftbackground: #0088FF
+svkbd.highlightshiftforeground: #FFFFFF
+svkbd.overlaybackground: #FFFFFF
+svkbd.overlayforeground: #000000
+svkbd.overlayshiftbackground: #FFFFFF
+svkbd.overlayshiftforeground: #0088FF

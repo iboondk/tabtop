@@ -1,0 +1,94 @@
+{
+ "app": "TextEdit",
+ "menus": [
+  {
+   "title": "TextEdit",
+   "items": [
+    {
+     "label": "About TextEdit"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit TextEdit",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "New",
+     "shortcut": "Ctrl+N",
+     "action": "key:ctrl+n"
+    },
+    {
+     "label": "Open…",
+     "shortcut": "Ctrl+O",
+     "action": "key:ctrl+o"
+    },
+    {
+     "label": "Save",
+     "shortcut": "Ctrl+S",
+     "action": "key:ctrl+s"
+    },
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Edit",
+   "items": [
+    {
+     "label": "Cut",
+     "shortcut": "Ctrl+X",
+     "action": "key:ctrl+x"
+    },
+    {
+     "label": "Copy",
+     "shortcut": "Ctrl+C",
+     "action": "key:ctrl+c"
+    },
+    {
+     "label": "Paste",
+     "shortcut": "Ctrl+V",
+     "action": "key:ctrl+v"
+    },
+    {
+     "label": "Select All",
+     "shortcut": "Ctrl+A",
+     "action": "key:ctrl+a"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "TextEdit Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/texteditor/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+# rebuild (optional: "build") and restart the shell
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DISPLAY=:0 HOME=/root TSHELL_FIRST_ARG="$2"
+[ "$1" = build ] && { sh /root/ui/src/build.sh 2>&1 | grep -E "error|BUILD" || exit 1; }
+pkill -f bin/tshell-run; pkill -f bin/tshell; sleep 0.3
+: > /tmp/tshell.log; setsid nohup /root/ui/bin/tshell-run > /dev/null 2>&1 < /dev/null &
+sleep 3; cat /tmp/tshell.log

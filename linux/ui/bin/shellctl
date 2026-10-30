@@ -1,0 +1,3 @@
+#!/bin/sh
+# shellctl home|cc|lock|unlock|library|reload|launch <id>
+exec /root/ui/bin/tshell ctl "$@"

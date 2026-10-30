@@ -1,0 +1,1 @@
+Preview: PDF viewer (pages rendered on demand with mutool draw) and image viewer, zoom and page navigation. Source: build/apps/rs/apps/preview. Run: /opt/apps/preview/run <file>

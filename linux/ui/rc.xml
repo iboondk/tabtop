@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TabletOS Glass: openbox config for a touch-only 1280x800 tablet.
+     App windows open full-screen (iPad style) without decorations; the shell's
+     status bar shows the window controls. Dialogs/transients float with a light
+     titlebar and rounded corners (applied by tshell via SHAPE). -->
+<openbox_config xmlns="http://openbox.org/3.4/rc" xmlns:xi="http://www.w3.org/2001/XInclude">
+<resistance><strength>0</strength><screen_edge_strength>0</screen_edge_strength></resistance>
+<focus>
+  <focusNew>yes</focusNew><followMouse>no</followMouse><focusLast>yes</focusLast>
+  <underMouse>no</underMouse><focusDelay>0</focusDelay><raiseOnFocus>no</raiseOnFocus>
+</focus>
+<placement><policy>Smart</policy><center>yes</center><monitor>Primary</monitor><primaryMonitor>1</primaryMonitor></placement>
+<theme>
+  <name>TabletGlass</name>
+  <titleLayout>CL</titleLayout>
+  <keepBorder>no</keepBorder>
+  <animateIconify>no</animateIconify>
+  <font place="ActiveWindow"><name>Inter Variable</name><size>11</size><weight>Bold</weight><slant>Normal</slant></font>
+  <font place="InactiveWindow"><name>Inter Variable</name><size>11</size><weight>Bold</weight><slant>Normal</slant></font>
+  <font place="MenuHeader"><name>Inter Variable</name><size>11</size><weight>Bold</weight><slant>Normal</slant></font>
+  <font place="MenuItem"><name>Inter Variable</name><size>12</size><weight>Normal</weight><slant>Normal</slant></font>
+  <font place="ActiveOnScreenDisplay"><name>Inter Variable</name><size>12</size><weight>Bold</weight><slant>Normal</slant></font>
+  <font place="InactiveOnScreenDisplay"><name>Inter Variable</name><size>12</size><weight>Bold</weight><slant>Normal</slant></font>
+</theme>
+<desktops><number>1</number><firstdesk>1</firstdesk><names><name>Home</name></names><popupTime>0</popupTime></desktops>
+<resize><drawContents>no</drawContents><popupShow>Never</popupShow></resize>
+<margins><top>0</top><bottom>0</bottom><left>0</left><right>0</right></margins>
+<dock><position>TopLeft</position><stacking>Above</stacking><direction>Vertical</direction><autoHide>no</autoHide><noStrut>yes</noStrut></dock>
+<keyboard>
+  <chainQuitKey>C-g</chainQuitKey>
+  <keybind key="A-F4"><action name="Close"/></keybind>
+  <keybind key="A-Tab"><action name="NextWindow"><finalactions><action name="Focus"/><action name="Raise"/><action name="Unshade"/></finalactions></action></keybind>
+  <keybind key="W-h"><action name="Execute"><command>/root/ui/bin/shellctl home</command></action></keybind>
+  <keybind key="W-space"><action name="Execute"><command>/root/ui/bin/shellctl library</command></action></keybind>
+  <keybind key="XF86PowerOff"><action name="Execute"><command>/root/ui/bin/shellctl lock</command></action></keybind>
+</keyboard>
+<mouse>
+  <dragThreshold>12</dragThreshold>
+  <doubleClickTime>300</doubleClickTime>
+  <screenEdgeWarpTime>0</screenEdgeWarpTime>
+  <context name="Frame">
+    <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+  </context>
+  <context name="Client">
+    <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+  </context>
+  <context name="Titlebar">
+    <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+    <mousebind button="Left" action="Drag"><action name="Move"/></mousebind>
+  </context>
+  <context name="Title">
+    <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+    <mousebind button="Left" action="Drag"><action name="Move"/></mousebind>
+  </context>
+  <context name="Close">
+    <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+    <mousebind button="Left" action="Click"><action name="Close"/></mousebind>
+  </context>
+  <context name="BLCorner"><mousebind button="Left" action="Drag"><action name="Resize"/></mousebind></context>
+  <context name="BRCorner"><mousebind button="Left" action="Drag"><action name="Resize"/></mousebind></context>
+  <context name="Desktop"></context>
+  <context name="Root"></context>
+</mouse>
+<menu><file>menu.xml</file><hideDelay>200</hideDelay><middle>no</middle><submenuShowDelay>100</submenuShowDelay><applicationIcons>no</applicationIcons><manageDesktops>no</manageDesktops></menu>
+<applications>
+  <!-- every top-level app window: full screen under the status bar, no frame -->
+  <application type="normal">
+    <decor>no</decor>
+    <maximized>true</maximized>
+    <focus>yes</focus>
+    <desktop>1</desktop>
+  </application>
+  <!-- dialogs & utility windows float, centered, with the light titlebar -->
+  <application type="dialog"><decor>yes</decor><position force="no"><x>center</x><y>center</y></position><focus>yes</focus></application>
+  <application type="utility"><decor>yes</decor><focus>yes</focus></application>
+  <!-- the on-screen keyboard (svkbd) must never be maximized or decorated -->
+  <application class="svkbd*"><decor>no</decor><maximized>false</maximized><focus>no</focus><layer>above</layer><position force="yes"><x>0</x><y>-18</y></position></application>
+  <application name="svkbd*"><decor>no</decor><maximized>false</maximized><focus>no</focus><layer>above</layer><position force="yes"><x>0</x><y>-18</y></position></application>
+  <!-- the shell's own windows -->
+  <application class="TShell"><decor>no</decor><maximized>false</maximized><skip_taskbar>yes</skip_taskbar></application>
+</applications>
+</openbox_config>

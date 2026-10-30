@@ -1,0 +1,46 @@
+#!/bin/sh
+# btctl - Bluetooth control CLI for the YT3-X50M (talks to btd over /root/bt/btd.sock)
+# Works inside the Alpine chroot. From the Android/recovery side use:
+#   chroot /data/alpine /root/bt/btctl <cmd>
+#
+#   btctl start|stop|restart        start/stop the btd daemon
+#   btctl status                    power, address, active connections
+#   btctl scan [secs]               inquiry; prints "device ADDR KIND NAME" lines
+#   btctl list                      paired devices: "paired ADDR KIND connected|- NAME"
+#   btctl pair ADDR [PIN]           bond (SSP auto-accept; legacy PIN default 0000)
+#   btctl connect ADDR [hid|audio]  connect HID (keyboard/mouse -> /dev/uhid) or A2DP audio
+#   btctl info ADDR                 remote name request (also a radio/paging test)
+#   btctl disconnect ADDR | remove ADDR
+#   btctl power on|off | discoverable on|off | name NAME
+#   btctl inputs                    list /dev/input/eventN nodes of connected BT HID devices
+#   btctl play FILE                 decode FILE with ffmpeg into the A2DP fifo (if ffmpeg is installed)
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+D=/root/bt
+case "$1" in
+  start)
+    if [ -S $D/btd.sock ] && $D/btctl-client status >/dev/null 2>&1; then echo "ok already running"; exit 0; fi
+    rm -f $D/btd.sock
+    A=; [ -s $D/bdaddr ] && A="-a $(cat $D/bdaddr)"   # see NOTES.md: btnvtool -p gives the board address
+    nohup $D/btd -d $D $A ${BTD_ARGS} >> $D/btd.log 2>&1 &
+    for i in $(seq 1 20); do
+      sleep 1
+      $D/btctl-client status 2>/dev/null | grep -q "power on" && { echo "ok started"; exit 0; }
+    done
+    echo "error btd did not come up, see $D/btd.log"; exit 1 ;;
+  stop)
+    pkill -x btd 2>/dev/null || killall btd 2>/dev/null; rm -f $D/btd.sock; echo "ok stopped" ;;
+  restart)
+    "$0" stop; sleep 1; exec "$0" start ;;
+  play)
+    [ -n "$2" ] || { echo "error usage: btctl play FILE"; exit 2; }
+    command -v ffmpeg >/dev/null || { echo "error ffmpeg not installed"; exit 1; }
+    exec ffmpeg -loglevel error -re -i "$2" -f s16le -ar 44100 -ac 2 - > $D/a2dp.fifo ;;
+  inputs)
+    # list kernel input devices created for Bluetooth HID (bus 0005) with their /dev/input nodes
+    awk '/^I:/{bt=($0 ~ /Bus=0005/)} /^N:/{n=$0; sub(/^N: Name=/,"",n)} /^H:/{ if(bt){ for(i=1;i<=NF;i++) if($i ~ /^event/) print "input /dev/input/"$i" "n } }' /proc/bus/input/devices
+    echo ok ;;
+  ""|-h|--help|help)
+    sed -n "2,16p" "$0" | sed 's/^# \{0,1\}//' ;;
+  *)
+    exec $D/btctl-client "$@" ;;
+esac

@@ -1,0 +1,45 @@
+{
+ "app": "Preview",
+ "menus": [
+  {
+   "title": "Preview",
+   "items": [
+    {
+     "label": "Quit Preview",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Open\u2026",
+     "shortcut": "Ctrl+O",
+     "action": "key:ctrl+o"
+    },
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Go",
+   "items": [
+    {
+     "label": "Next Page",
+     "shortcut": "Ctrl+J",
+     "action": "key:ctrl+j"
+    },
+    {
+     "label": "Previous Page",
+     "shortcut": "Ctrl+K",
+     "action": "key:ctrl+k"
+    }
+   ]
+  }
+ ]
+}

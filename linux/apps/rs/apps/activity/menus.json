@@ -1,0 +1,54 @@
+{
+ "app": "Activity Monitor",
+ "menus": [
+  {
+   "title": "Activity Monitor",
+   "items": [
+    {
+     "label": "About Activity Monitor"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Activity Monitor",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Activity Monitor Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/activity/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

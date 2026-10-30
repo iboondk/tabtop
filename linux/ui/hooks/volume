@@ -1,0 +1,14 @@
+#!/bin/sh
+# volume get | set <0-100>.  Uses volume.local if present, else amixer on the
+# first existing simple control, and always remembers the value.
+. /root/ui/hooks/_state.sh
+if [ -x /root/ui/hooks/volume.local ]; then exec /root/ui/hooks/volume.local "$@"; fi
+ctl=$(st_get mixer_ctl "")
+if [ -z "$ctl" ]; then
+  for c in Master Speaker PCM "RX1 Digital" "RX3 Digital"; do amixer sget "$c" >/dev/null 2>&1 && { ctl=$c; st_set mixer_ctl "$c"; break; }; done
+fi
+case "$1" in
+  get) st_get volume 60 ;;
+  set) st_set volume "$2"; [ -n "$ctl" ] && amixer -q sset "$ctl" "$2%" >/dev/null 2>&1 ;;
+esac
+exit 0

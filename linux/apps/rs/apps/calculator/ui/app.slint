@@ -1,0 +1,156 @@
+import { Theme } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+component Key inherits Rectangle {
+    in property <string> label;
+    in property <string> kind: "num"; // num | fn | op | sci
+    in property <bool> active: false;
+    in property <length> size: 84px;
+    in property <bool> wide: false;
+    callback pressed(string);
+    width: wide ? size * 2 + 14px : size;
+    height: size;
+    border-radius: size / 2;
+    property <color> base: kind == "op" ? (active ? white : #FF9F0A)
+        : kind == "fn" ? #A5A5A5
+        : kind == "sci" ? #1C1C1E
+        : #333333;
+    background: ta.pressed ? base.brighter(0.35) : base;
+    Text {
+        x: root.wide ? root.size / 2 - 12px : (parent.width - self.width) / 2;
+        text: root.label;
+        color: root.kind == "fn" ? black : root.kind == "op" && root.active ? #FF9F0A : white;
+        font-size: root.kind == "sci" ? 17px : root.label.character-count > 2 ? 20px : 28px;
+        font-weight: root.kind == "sci" ? 500 : 500;
+    }
+    ta := TouchArea { clicked => { root.pressed(root.label); } }
+}
+
+export component AppWindow inherits Window {
+    title: "Calculator";
+    default-font-family: "Inter Variable";
+    background: black;
+    in-out property <string> expr: "";
+    in-out property <string> display: "0";
+    in-out property <string> pending-op: "";
+    in-out property <bool> rad: true;
+    in-out property <string> memory-flag: "";
+    callback key(string);
+
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == "=") { root.key("="); return accept; }
+            if (e.text == Key.Backspace) { root.key("⌫"); return accept; }
+            if (e.text == Key.Escape) { root.key("AC"); return accept; }
+            if (e.text == "*") { root.key("×"); return accept; }
+            if (e.text == "/") { root.key("÷"); return accept; }
+            if (e.text == "-") { root.key("−"); return accept; }
+            if (e.text == "+" || e.text == "." || e.text == "(" || e.text == ")" || e.text == "%"
+                || (e.text >= "0" && e.text <= "9" && e.text.character-count == 1)) { root.key(e.text); return accept; }
+            reject
+        }
+    }
+    init => { fs.focus(); }
+    property <length> ks: max(40px, min(84px, (root.height - 200px) / 5 - 14px));
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 12px;
+        spacing: 10px;
+        // display
+        VerticalLayout {
+            vertical-stretch: 1;
+            alignment: end;
+            HorizontalLayout {
+                Text { text: root.memory-flag; color: #8E8E93; font-size: 17px; }
+                Text { text: root.rad ? "Rad" : "Deg"; color: #8E8E93; font-size: 17px; horizontal-alignment: right; horizontal-stretch: 1; }
+            }
+            Text { text: root.expr; color: #8E8E93; font-size: 26px; horizontal-alignment: right; overflow: elide; }
+            Text {
+                text: root.display;
+                color: white;
+                font-size: root.display.character-count > 16 ? 36px : root.display.character-count > 11 ? 48px : 64px;
+                font-weight: 300;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: end;
+            // scientific pad
+            GridLayout {
+                spacing: 14px;
+                Row {
+                    Key { label: "("; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: ")"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "mc"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "m+"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "mr"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "x²"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "xʸ"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "eˣ"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "10ˣ"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "1/x"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "√"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "ln"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "log"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "x!"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: root.rad ? "Deg" : "Rad"; kind: "sci"; size: root.ks; pressed(k) => { root.key("rad"); } }
+                }
+                Row {
+                    Key { label: "sin"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "cos"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "tan"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "π"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "e"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "asin"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "acos"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "atan"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "Rand"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "EE"; kind: "sci"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+            }
+            Rectangle { width: 20px; }
+            // basic pad
+            GridLayout {
+                spacing: 14px;
+                Row {
+                    Key { label: root.display == "0" && root.expr == "" ? "AC" : "⌫"; kind: "fn"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "±"; kind: "fn"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "%"; kind: "fn"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "÷"; kind: "op"; active: root.pending-op == "÷"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "7"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "8"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "9"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "×"; kind: "op"; active: root.pending-op == "×"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "4"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "5"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "6"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "−"; kind: "op"; active: root.pending-op == "−"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "1"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "2"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "3"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "+"; kind: "op"; active: root.pending-op == "+"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+                Row {
+                    Key { label: "AC"; kind: "num"; size: root.ks; pressed(k) => { root.key("AC"); } }
+                    Key { label: "0"; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "."; size: root.ks; pressed(k) => { root.key(k); } }
+                    Key { label: "="; kind: "op"; size: root.ks; pressed(k) => { root.key(k); } }
+                }
+            }
+        }
+    }
+}

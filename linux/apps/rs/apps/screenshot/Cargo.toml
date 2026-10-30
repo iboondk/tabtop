@@ -1,0 +1,13 @@
+[package]
+name = "screenshot"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+slint = { workspace = true }
+tkit = { workspace = true }
+png = "0.17"
+x11rb = { version = "0.13", default-features = false, features = ["allow-unsafe-code"] }
+
+[build-dependencies]
+slint-build = "1"

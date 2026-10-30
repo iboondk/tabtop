@@ -1,0 +1,1 @@
+Activity Monitor: processes (CPU/RSS), per-core CPU, memory pressure, quit/force quit. Source: build/apps/rs/apps/activity (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/activity/run

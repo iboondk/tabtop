@@ -1,0 +1,1 @@
+Screenshot: saves the screen to ~/Pictures as PNG and shows a preview card. Source: build/apps/rs/apps/screenshot (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/screenshot/run

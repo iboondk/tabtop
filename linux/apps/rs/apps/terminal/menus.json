@@ -1,0 +1,29 @@
+{
+ "app": "Terminal",
+ "menus": [
+  {
+   "title": "Terminal",
+   "items": [
+    {
+     "label": "Quit Terminal",
+     "shortcut": "Ctrl+Shift+Q"
+    }
+   ]
+  },
+  {
+   "title": "Edit",
+   "items": [
+    {
+     "label": "Copy",
+     "shortcut": "Ctrl+Shift+C",
+     "action": "key:ctrl+shift+c"
+    },
+    {
+     "label": "Paste",
+     "shortcut": "Ctrl+Shift+V",
+     "action": "key:ctrl+shift+v"
+    }
+   ]
+  }
+ ]
+}

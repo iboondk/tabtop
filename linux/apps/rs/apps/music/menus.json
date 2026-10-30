@@ -1,0 +1,54 @@
+{
+ "app": "Music",
+ "menus": [
+  {
+   "title": "Music",
+   "items": [
+    {
+     "label": "About Music"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Music",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Music Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/music/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

@@ -1,0 +1,1 @@
+Calendar: month grid and local events (~/.config/tabletos/calendar.txt). Source: build/apps/rs/apps/calendar (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/calendar/run

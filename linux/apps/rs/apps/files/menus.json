@@ -1,0 +1,79 @@
+{
+ "app": "Finder",
+ "menus": [
+  {
+   "title": "Finder",
+   "items": [
+    {
+     "label": "About Finder"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Finder",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "New Folder",
+     "shortcut": "Ctrl+N",
+     "action": "key:ctrl+n"
+    },
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Edit",
+   "items": [
+    {
+     "label": "Copy Items",
+     "shortcut": "Ctrl+C",
+     "action": "key:ctrl+c"
+    },
+    {
+     "label": "Cut Items",
+     "shortcut": "Ctrl+X",
+     "action": "key:ctrl+x"
+    },
+    {
+     "label": "Paste Items",
+     "shortcut": "Ctrl+V",
+     "action": "key:ctrl+v"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Finder Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/files/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

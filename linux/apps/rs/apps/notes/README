@@ -1,0 +1,1 @@
+Notes: plain-text notes in ~/Notes with autosave and search. Source: build/apps/rs/apps/notes (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/notes/run

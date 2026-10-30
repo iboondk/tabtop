@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Icon=/root/ui/icons/settings.png
+Exec=st -T Settings -g 40x8 -e /root/ui/placeholder.sh Settings

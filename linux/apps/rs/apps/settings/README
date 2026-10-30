@@ -1,0 +1,1 @@
+Settings: Wi-Fi, Bluetooth, display, sound, battery, general/about/storage/update, date & time. Source: build/apps/rs/apps/settings (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/settings/run

@@ -1,0 +1,6 @@
+#!/bin/sh
+# full desktop restart (Xorg + openbox + shell) through /start-x.sh; run inside the chroot
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+pkill -f bin/tshell-run; pkill -f /root/ui/bin/tshell; pkill -x openbox; pkill -x st; pkill -x tint2; pkill -x Xorg
+sleep 2
+setsid /bin/sh /start-x.sh > /tmp/start-x.out 2>&1 < /dev/null &

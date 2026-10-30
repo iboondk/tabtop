@@ -1,0 +1,610 @@
+import { Theme, Icon, IconTile, Section, Row, ToggleRow, SliderRow, SliderBar, Segmented, Button, PlainButton,
+         Field, NavBar, LargeTitle, ScrollPage, Sheet, Alert, SidebarItem, Meter, EmptyState, Toast, Toggle } from "../../../tkit/ui/ios.slint";
+
+export { Theme }
+
+export struct Net {
+    ssid: string,
+    signal: int,      // 0..4 bars
+    dbm: string,
+    secure: bool,
+    connected: bool,
+    saved: bool,
+}
+
+export struct KV {
+    k: string,
+    v: string,
+}
+
+export struct Mount {
+    name: string,
+    detail: string,
+    frac: float,
+}
+
+component SignalBars inherits Rectangle {
+    in property <int> bars;
+    width: 22px;
+    height: 16px;
+    for i in 4: Rectangle {
+        x: i * 6px;
+        y: parent.height - self.height;
+        width: 4px;
+        height: 4px + i * 4px;
+        border-radius: 1px;
+        background: i < root.bars ? Theme.label : Theme.fill;
+    }
+}
+
+component NetRow inherits Rectangle {
+    in property <Net> net;
+    in property <bool> sep: true;
+    callback clicked();
+    min-height: Theme.row-h;
+    background: ta.pressed ? Theme.pressed : transparent;
+    ta := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        Rectangle {
+            width: 20px;
+            if root.net.connected: Icon { name: "check"; color: Theme.tint; size: 20px; stroke: 2.4px; }
+        }
+        Text {
+            text: root.net.ssid;
+            font-size: Theme.body;
+            color: Theme.label;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.net.secure: Icon { y: (parent.height - self.height) / 2; name: "lock"; size: 16px; color: Theme.label2; }
+        SignalBars { y: (parent.height - self.height) / 2; bars: root.net.signal; }
+    }
+    if root.sep: Rectangle {
+        x: 48px;
+        y: root.height - 1px;
+        width: root.width - self.x;
+        height: 1px;
+        background: Theme.sep;
+    }
+}
+
+component KVList inherits Section {
+    in property <[KV]> rows;
+    for r[i] in root.rows: Row {
+        title: r.k;
+        value: r.v;
+        tappable: false;
+        sep: i < root.rows.length - 1;
+    }
+}
+
+component AppearanceCard inherits VerticalLayout {
+    in property <bool> dark-card;
+    in property <bool> selected;
+    callback clicked();
+    spacing: 8px;
+    alignment: start;
+    Rectangle {
+        width: 120px;
+        height: 84px;
+        border-radius: 14px;
+        background: root.dark-card ? #1C1C1E : #F2F2F7;
+        border-width: root.selected ? 3px : 1px;
+        border-color: root.selected ? Theme.tint : Theme.sep;
+        Rectangle { x: 12px; y: 14px; width: 96px; height: 18px; border-radius: 6px; background: root.dark-card ? #2C2C2E : #FFFFFF; }
+        Rectangle { x: 12px; y: 38px; width: 96px; height: 18px; border-radius: 6px; background: root.dark-card ? #2C2C2E : #FFFFFF; }
+        Rectangle { x: 12px; y: 62px; width: 60px; height: 10px; border-radius: 5px; background: #0088FF; }
+        TouchArea { clicked => { root.clicked(); } }
+    }
+    Text {
+        text: root.dark-card ? "Dark" : "Light";
+        font-size: Theme.subhead;
+        color: Theme.label;
+        horizontal-alignment: center;
+    }
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: root.selected ? Theme.tint : transparent;
+            border-width: root.selected ? 0px : 1.5px;
+            border-color: Theme.label3;
+            if root.selected: Icon { name: "check"; color: white; size: 14px; stroke: 2.6px; }
+            TouchArea { clicked => { root.clicked(); } }
+        }
+    }
+}
+
+component Stepper inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <int> value;
+    in property <int> lo;
+    in property <int> hi;
+    in property <bool> pad2: true;
+    spacing: 6px;
+    alignment: center;
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        Text { text: root.label; font-size: Theme.footnote; color: Theme.label2; horizontal-alignment: center; }
+        Rectangle {
+            width: 86px;
+            height: 120px;
+            border-radius: 14px;
+            background: Theme.card;
+            VerticalLayout {
+                PlainButton { icon: "chevron-up"; clicked => { root.value = root.value >= root.hi ? root.lo : root.value + 1; } }
+                Text {
+                    text: (root.pad2 && root.value < 10 ? "0" : "") + root.value;
+                    font-size: Theme.title2;
+                    font-weight: 600;
+                    color: Theme.label;
+                    horizontal-alignment: center;
+                }
+                PlainButton { icon: "chevron-down"; clicked => { root.value = root.value <= root.lo ? root.hi : root.value - 1; } }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "System Settings";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+
+    in-out property <string> page: "wifi";
+    in-out property <string> subpage: "";
+    // Wi-Fi
+    in-out property <bool> wifi-present: true;
+    in-out property <bool> wifi-on: true;
+    in-out property <bool> wifi-busy: false;
+    in-out property <string> wifi-status: "";
+    in-out property <string> wifi-ssid: "";
+    in-out property <string> wifi-ip: "";
+    in-out property <[Net]> nets: [];
+    in-out property <bool> pw-shown: false;
+    in-out property <string> pw-ssid: "";
+    in-out property <string> pw-text: "";
+    in-out property <bool> net-detail-shown: false;
+    in-out property <[KV]> net-detail: [];
+    // Bluetooth
+    in-out property <bool> bt-present: false;
+    in-out property <bool> bt-on: false;
+    in-out property <string> bt-status: "";
+    // Display
+    in-out property <float> brightness: 0.4;
+    in-out property <float> text-scale: 1.0;
+    // Sound
+    in-out property <float> volume: 0.6;
+    in-out property <float> hp-volume: 0.6;
+    in-out property <bool> muted: false;
+    in-out property <string> sound-status: "";
+    // Battery
+    in-out property <int> batt-level: 0;
+    in-out property <string> batt-state: "";
+    in-out property <[KV]> batt-info: [];
+    // General
+    in-out property <[KV]> about: [];
+    in-out property <[Mount]> mounts: [];
+    in-out property <[KV]> big-dirs: [];
+    in-out property <string> device-name: "Tablet";
+    in-out property <string> update-status: "";
+    // Date & time
+    in-out property <string> now-time: "";
+    in-out property <string> now-date: "";
+    in-out property <bool> clock24: true;
+    in-out property <string> tz: "UTC";
+    in-out property <[string]> tz-list: [];
+    in-out property <bool> date-sheet: false;
+    in-out property <int> d-year: 2026;
+    in-out property <int> d-month: 1;
+    in-out property <int> d-day: 1;
+    in-out property <int> d-hour: 0;
+    in-out property <int> d-min: 0;
+    // misc
+    in-out property <string> toast: "";
+    in-out property <bool> rename-shown: false;
+    in-out property <string> rename-text: "";
+
+    callback navigate(string);
+    callback wifi-toggle(bool);
+    callback wifi-scan();
+    callback wifi-tap(Net);
+    callback wifi-connect(string, string);
+    callback wifi-forget(string);
+    callback wifi-details();
+    callback set-brightness(float);
+    callback set-dark(bool);
+    callback set-text-scale(float);
+    callback set-volume(float);
+    callback set-hp-volume(float);
+    callback set-mute(bool);
+    callback test-sound();
+    callback set-clock24(bool);
+    callback set-tz(string);
+    callback open-date-sheet();
+    callback apply-date();
+    callback ntp-sync();
+    callback check-update();
+    callback rename(string);
+    callback scan-storage();
+
+    function go(p: string) {
+        root.page = p;
+        root.subpage = "";
+        root.navigate(p);
+    }
+
+    HorizontalLayout {
+        // ---------------- sidebar
+        Rectangle {
+            width: 250px;
+            background: Theme.bg;
+            ScrollPage {
+                pad: 16px;
+                gap: 2px;
+                Rectangle { height: 6px; }
+                // device card
+                Rectangle {
+                    height: 60px;
+                    border-radius: Theme.r-card;
+                    background: root.page == "general" && root.subpage == "about" ? Theme.tint.with-alpha(0.15) : Theme.card;
+                    HorizontalLayout {
+                        padding: 12px;
+                        spacing: 12px;
+                        Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            background: @linear-gradient(180deg, #A0A7B4 0%, #6E7682 100%);
+                            Text { text: "T"; color: white; font-size: 20px; font-weight: 600; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: root.device-name; font-size: Theme.body; font-weight: 600; color: Theme.label; }
+                            Text { text: "Yoga Tab 3 · TabletOS"; font-size: Theme.footnote; color: Theme.label2; }
+                        }
+                    }
+                    TouchArea { clicked => { root.go("general"); root.subpage = "about"; root.navigate("about"); } }
+                }
+                Rectangle { height: 12px; }
+                SidebarItem { title: "Wi-Fi"; icon: "wifi"; icon-bg: Theme.tint; value: root.wifi-present ? (root.wifi-on ? (root.wifi-ssid != "" ? root.wifi-ssid : "Not Connected") : "Off") : "N/A"; selected: root.page == "wifi"; clicked => { root.go("wifi"); } }
+                SidebarItem { title: "Bluetooth"; icon: "bluetooth"; icon-bg: Theme.tint; value: root.bt-present ? (root.bt-on ? "On" : "Off") : "N/A"; selected: root.page == "bluetooth"; clicked => { root.go("bluetooth"); } }
+                Rectangle { height: 12px; }
+                SidebarItem { title: "Display & Brightness"; icon: "sun"; icon-bg: Theme.tint; selected: root.page == "display"; clicked => { root.go("display"); } }
+                SidebarItem { title: "Sounds"; icon: "speaker"; icon-bg: Theme.pink; selected: root.page == "sound"; clicked => { root.go("sound"); } }
+                SidebarItem { title: "Battery"; icon: "battery"; icon-bg: Theme.green; value: root.batt-level + "%"; selected: root.page == "battery"; clicked => { root.go("battery"); } }
+                Rectangle { height: 12px; }
+                SidebarItem { title: "General"; icon: "gear"; icon-bg: Theme.gray; selected: root.page == "general"; clicked => { root.go("general"); } }
+                SidebarItem { title: "Date & Time"; icon: "clock"; icon-bg: Theme.indigo; selected: root.page == "datetime"; clicked => { root.go("datetime"); } }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.sep; }
+        // ---------------- detail pane
+        VerticalLayout {
+            NavBar {
+                title: root.subpage == "about" ? "About" : root.subpage == "storage" ? "Storage" : root.subpage == "update" ? "Software Update"
+                     : root.page == "wifi" ? "Wi-Fi" : root.page == "bluetooth" ? "Bluetooth" : root.page == "display" ? "Display & Brightness"
+                     : root.page == "sound" ? "Sounds" : root.page == "battery" ? "Battery" : root.page == "general" ? "General" : "Date & Time";
+                show-back: root.subpage != "";
+                back-text: "General";
+                back => { root.subpage = ""; }
+                if root.page == "wifi" && root.wifi-on && root.wifi-present: PlainButton {
+                    text: root.wifi-busy ? "Scanning…" : "Scan";
+                    enabled: !root.wifi-busy;
+                    clicked => { root.wifi-scan(); }
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                // ===== Wi-Fi
+                if root.page == "wifi": ScrollPage {
+                    pad: 24px;
+                    if !root.wifi-present: EmptyState {
+                        height: 400px;
+                        icon: "wifi";
+                        title: "Wi-Fi Not Available";
+                        subtitle: "The wireless interface (wlan0) is not present. The driver may still be loading.";
+                    }
+                    if root.wifi-present: Section {
+                        footer: root.wifi-status;
+                        ToggleRow {
+                            title: "Wi-Fi";
+                            icon: "wifi";
+                            checked: root.wifi-on;
+                            sep: root.wifi-on && root.wifi-ssid != "";
+                            toggled(v) => { root.wifi-toggle(v); }
+                        }
+                        if root.wifi-on && root.wifi-ssid != "": Row {
+                            title: root.wifi-ssid;
+                            subtitle: root.wifi-ip != "" ? "Connected · " + root.wifi-ip : "Connecting…";
+                            check: true;
+                            chevron: true;
+                            sep: false;
+                            clicked => { root.wifi-details(); }
+                        }
+                    }
+                    if root.wifi-present && root.wifi-on: Section {
+                        header: "NETWORKS";
+                        if root.nets.length == 0: Row {
+                            title: root.wifi-busy ? "Searching…" : "No networks found. Tap Scan.";
+                            title-color: Theme.label2;
+                            tappable: false;
+                            sep: false;
+                        }
+                        for n[i] in root.nets: NetRow {
+                            net: n;
+                            sep: i < root.nets.length - 1;
+                            clicked => { root.wifi-tap(n); }
+                        }
+                    }
+                }
+                // ===== Bluetooth
+                if root.page == "bluetooth": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        footer: root.bt-status;
+                        ToggleRow {
+                            title: "Bluetooth";
+                            icon: "bluetooth";
+                            checked: root.bt-on;
+                            enabled: root.bt-present;
+                            sep: false;
+                        }
+                    }
+                    if !root.bt-present: EmptyState {
+                        height: 300px;
+                        icon: "bluetooth";
+                        title: "Not Available Yet";
+                        subtitle: "The Bluetooth controller driver is still being brought up for this device.";
+                    }
+                }
+                // ===== Display
+                if root.page == "display": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        header: "APPEARANCE";
+                        Rectangle {
+                            height: 170px;
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 60px;
+                                padding-top: 16px;
+                                AppearanceCard { dark-card: false; selected: !Theme.dark; clicked => { root.set-dark(false); } }
+                                AppearanceCard { dark-card: true; selected: Theme.dark; clicked => { root.set-dark(true); } }
+                            }
+                        }
+                    }
+                    Section {
+                        header: "BRIGHTNESS";
+                        SliderRow {
+                            left-icon: "sun-small";
+                            right-icon: "sun";
+                            value <=> root.brightness;
+                            minimum: 0.02;
+                            sep: false;
+                            changed(v) => { root.set-brightness(v); }
+                        }
+                    }
+                    Section {
+                        header: "TEXT SIZE";
+                        footer: "Apps that support it will adjust to this text size. Reopen apps to apply everywhere.";
+                        Rectangle {
+                            min-height: 56px;
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                spacing: 12px;
+                                Text { text: "A"; font-size: 14px; color: Theme.label; vertical-alignment: center; }
+                                SliderBar {
+                                    value <=> root.text-scale;
+                                    minimum: 0.85;
+                                    maximum: 1.3;
+                                    released(v) => { root.set-text-scale(v); }
+                                }
+                                Text { text: "A"; font-size: 26px; color: Theme.label; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+                // ===== Sound
+                if root.page == "sound": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        header: "SPEAKER VOLUME";
+                        SliderRow {
+                            left-icon: "speaker-low";
+                            right-icon: "speaker";
+                            value <=> root.volume;
+                            enabled: !root.muted;
+                            changed(v) => { root.set-volume(v); }
+                        }
+                        ToggleRow {
+                            title: "Mute";
+                            checked: root.muted;
+                            sep: false;
+                            toggled(v) => { root.set-mute(v); }
+                        }
+                    }
+                    Section {
+                        header: "HEADPHONES";
+                        SliderRow {
+                            left-icon: "speaker-low";
+                            right-icon: "speaker";
+                            value <=> root.hp-volume;
+                            sep: false;
+                            changed(v) => { root.set-hp-volume(v); }
+                        }
+                    }
+                    Section {
+                        footer: root.sound-status;
+                        Row { title: "Play Test Sound"; title-color: Theme.tint; sep: false; clicked => { root.test-sound(); } }
+                    }
+                }
+                // ===== Battery
+                if root.page == "battery": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        Rectangle {
+                            height: 150px;
+                            VerticalLayout {
+                                padding: 20px;
+                                spacing: 12px;
+                                HorizontalLayout {
+                                    Text { text: root.batt-level + "%"; font-size: 48px; font-weight: 700; color: Theme.label; }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text { text: root.batt-state; font-size: Theme.body; color: Theme.label2; horizontal-alignment: right; }
+                                    }
+                                }
+                                Meter {
+                                    h: 14px;
+                                    value: root.batt-level / 100;
+                                    color: root.batt-level <= 20 ? Theme.red : Theme.green;
+                                }
+                            }
+                        }
+                    }
+                    KVList { header: "BATTERY DETAILS"; rows: root.batt-info; }
+                }
+                // ===== General
+                if root.page == "general" && root.subpage == "": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        Row { title: "About"; icon: "info"; icon-bg: Theme.gray; chevron: true; clicked => { root.subpage = "about"; root.navigate("about"); } }
+                        Row { title: "Software Update"; icon: "update"; icon-bg: Theme.gray; chevron: true; clicked => { root.subpage = "update"; } }
+                        Row { title: "Storage"; icon: "drive"; icon-bg: Theme.gray; chevron: true; sep: false; clicked => { root.subpage = "storage"; root.scan-storage(); } }
+                    }
+                    Section {
+                        Row { title: "Name"; value: root.device-name; chevron: true; sep: false; clicked => { root.rename-text = root.device-name; root.rename-shown = true; } }
+                    }
+                }
+                if root.page == "general" && root.subpage == "about": ScrollPage {
+                    pad: 24px;
+                    KVList { rows: root.about; }
+                }
+                if root.page == "general" && root.subpage == "update": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        Rectangle {
+                            height: 220px;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 10px;
+                                HorizontalLayout { alignment: center; IconTile { name: "gear"; tile: Theme.gray; size: 72px; } }
+                                Text { text: "TabletOS 1.0"; font-size: Theme.title3; font-weight: 600; color: Theme.label; horizontal-alignment: center; }
+                                Text { text: root.update-status; font-size: Theme.subhead; color: Theme.label2; horizontal-alignment: center; wrap: word-wrap; }
+                                HorizontalLayout { alignment: center; Button { text: "Check for Updates"; kind: "tinted"; clicked => { root.check-update(); } } }
+                            }
+                        }
+                    }
+                }
+                if root.page == "general" && root.subpage == "storage": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        header: "VOLUMES";
+                        for m[i] in root.mounts: Rectangle {
+                            min-height: 84px;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 8px;
+                                HorizontalLayout {
+                                    Text { text: m.name; font-size: Theme.body; font-weight: 600; color: Theme.label; }
+                                    Text { text: m.detail; font-size: Theme.subhead; color: Theme.label2; horizontal-alignment: right; }
+                                }
+                                Meter { h: 12px; value: m.frac; color: m.frac > 0.9 ? Theme.red : Theme.tint; }
+                            }
+                            if i < root.mounts.length - 1: Rectangle { x: 16px; y: parent.height - 1px; height: 1px; width: parent.width - 16px; background: Theme.sep; }
+                        }
+                    }
+                    KVList { header: "LARGEST FOLDERS"; rows: root.big-dirs; }
+                }
+                // ===== Date & Time
+                if root.page == "datetime": ScrollPage {
+                    pad: 24px;
+                    Section {
+                        Rectangle {
+                            height: 130px;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: root.now-time; font-size: 52px; font-weight: 600; color: Theme.label; horizontal-alignment: center; }
+                                Text { text: root.now-date; font-size: Theme.body; color: Theme.label2; horizontal-alignment: center; }
+                            }
+                        }
+                    }
+                    Section {
+                        ToggleRow { title: "24-Hour Time"; checked: root.clock24; toggled(v) => { root.set-clock24(v); } }
+                        Row { title: "Set Date & Time…"; chevron: true; clicked => { root.open-date-sheet(); } }
+                        Row { title: "Sync with Internet Time"; title-color: Theme.tint; sep: false; clicked => { root.ntp-sync(); } }
+                    }
+                    Section {
+                        header: "TIME ZONE";
+                        for z[i] in root.tz-list: Row {
+                            title: z;
+                            check: z == root.tz;
+                            sep: i < root.tz-list.length - 1;
+                            clicked => { root.set-tz(z); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------------- overlays
+    if root.pw-shown: Sheet {
+        title: "Enter Password";
+        ok-text: "Join";
+        ok-enabled: root.pw-text.character-count >= 8;
+        cancel => { root.pw-shown = false; }
+        ok => { root.pw-shown = false; root.wifi-connect(root.pw-ssid, root.pw-text); }
+        Text { text: "Enter the password for “" + root.pw-ssid + "”"; font-size: Theme.subhead; color: Theme.label2; wrap: word-wrap; }
+        pwf := Field { placeholder: "Password"; password: true; text <=> root.pw-text; accepted => { if (root.pw-text.character-count >= 8) { root.pw-shown = false; root.wifi-connect(root.pw-ssid, root.pw-text); } } }
+        init => { pwf.focus(); }
+    }
+    if root.net-detail-shown: Sheet {
+        title: root.wifi-ssid;
+        ok-text: "Done";
+        cancel-text: "";
+        ok => { root.net-detail-shown = false; }
+        KVList { rows: root.net-detail; }
+        Button { text: "Forget This Network"; kind: "destructive-tinted"; clicked => { root.net-detail-shown = false; root.wifi-forget(root.wifi-ssid); } }
+    }
+    if root.rename-shown: Sheet {
+        title: "Name";
+        ok-text: "Save";
+        ok-enabled: root.rename-text != "";
+        cancel => { root.rename-shown = false; }
+        ok => { root.rename-shown = false; root.rename(root.rename-text); }
+        rf := Field { text <=> root.rename-text; placeholder: "Device name"; }
+        init => { rf.focus(); }
+    }
+    if root.date-sheet: Sheet {
+        title: "Set Date & Time";
+        ok-text: "Set";
+        cancel => { root.date-sheet = false; }
+        ok => { root.date-sheet = false; root.apply-date(); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            Stepper { label: "Year"; value <=> root.d-year; lo: 2020; hi: 2040; pad2: false; }
+            Stepper { label: "Month"; value <=> root.d-month; lo: 1; hi: 12; }
+            Stepper { label: "Day"; value <=> root.d-day; lo: 1; hi: 31; }
+            Rectangle { width: 16px; }
+            Stepper { label: "Hour"; value <=> root.d-hour; lo: 0; hi: 23; }
+            Stepper { label: "Minute"; value <=> root.d-min; lo: 0; hi: 59; }
+        }
+    }
+    if root.toast != "": Toast {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 30px;
+        text: root.toast;
+    }
+}

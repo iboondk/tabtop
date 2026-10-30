@@ -1,0 +1,19 @@
+name: Device report
+description: Tell us how TabTop went on your tablet (worked or not, both help)
+labels: [device]
+body:
+  - type: input
+    id: model
+    attributes: { label: Tablet model, placeholder: "Lenovo Yoga Tab 3 10 YT3-X50F" }
+    validations: { required: true }
+  - type: dropdown
+    id: track
+    attributes: { label: Track, options: ["Track 1: debloat", "Track 2: Linux desktop", "Porting"] }
+    validations: { required: true }
+  - type: textarea
+    id: ram
+    attributes: { label: "ram.sh before and after", render: text }
+  - type: textarea
+    id: what
+    attributes: { label: What worked, what didn't }
+    validations: { required: true }

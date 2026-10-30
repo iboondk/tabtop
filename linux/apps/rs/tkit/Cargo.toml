@@ -1,0 +1,9 @@
+[package]
+name = "tkit"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+slint = { workspace = true }
+x11rb = { version = "0.13", default-features = false, features = ["allow-unsafe-code", "xinput"] }
+libc = "0.2"

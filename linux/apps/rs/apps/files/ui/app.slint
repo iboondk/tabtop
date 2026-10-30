@@ -1,0 +1,270 @@
+import { Theme, Icon, IconTile, Section, Row, Segmented, Button, PlainButton, CircleButton, Field, Sheet, Alert, SidebarItem, Meter, EmptyState, Toast } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct FileItem {
+    name: string,
+    path: string,
+    dir: bool,
+    kind: string,   // folder image text audio video pdf archive other
+    size: string,
+    date: string,
+    selected: bool,
+}
+
+export struct Place { title: string, path: string, icon: string }
+
+component KindIcon inherits Rectangle {
+    in property <string> kind;
+    in property <length> size: 64px;
+    width: size;
+    height: size;
+    property <color> c: kind == "folder" ? #3EA1F5 : kind == "image" ? #34C759 : kind == "audio" ? #FF2D55 : kind == "video" ? #AF52DE
+        : kind == "pdf" ? #FF3B30 : kind == "text" ? #8E8E93 : kind == "archive" ? #A2845E : #8E8E93;
+    if root.kind == "folder": Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: root.c;
+        commands: "M2 6 A2 2 0 0 1 4 4 H9 L11 6 H20 A2 2 0 0 1 22 8 V18 A2 2 0 0 1 20 20 H4 A2 2 0 0 1 2 18 Z";
+    }
+    if root.kind != "folder": Rectangle {
+        width: root.size * 0.74;
+        height: root.size * 0.92;
+        border-radius: root.size * 0.08;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.sep;
+        Rectangle {
+            y: parent.height - self.height - root.size * 0.12;
+            width: parent.width * 0.7;
+            height: root.size * 0.36;
+            border-radius: root.size * 0.06;
+            background: root.c;
+            Icon {
+                name: root.kind == "image" ? "image" : root.kind == "audio" ? "music" : root.kind == "video" ? "film" : root.kind == "pdf" ? "doc" : root.kind == "archive" ? "archive" : "doc";
+                color: white;
+                size: root.size * 0.26;
+                stroke: 1.6px;
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Finder";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+    in-out property <[Place]> places: [];
+    in-out property <[FileItem]> items: [];
+    in-out property <string> cwd;
+    in-out property <string> cwd-title;
+    in-out property <bool> can-back;
+    in-out property <bool> grid: true;
+    in-out property <bool> selecting;
+    in-out property <int> sel-count;
+    in-out property <string> clip-label;  // "" or "Copy 3 items"
+    in-out property <float> storage-frac;
+    in-out property <string> storage-text;
+    in-out property <bool> in-trash;
+    in-out property <bool> show-hidden;
+    // sheets
+    in-out property <bool> name-sheet;
+    in-out property <string> name-sheet-title;
+    in-out property <string> name-text;
+    in-out property <bool> confirm-delete;
+    in-out property <string> toast;
+    in-out property <string> info-text;
+    callback open-place(string);
+    callback activate(int);
+    callback go-back();
+    callback go-up();
+    callback toggle-select(int);
+    callback set-selecting(bool);
+    callback new-folder();
+    callback rename();
+    callback name-done(string);
+    callback copy();
+    callback cut();
+    callback paste();
+    callback cancel-clip();
+    callback delete();
+    callback empty-trash();
+    callback set-hidden(bool);
+
+    HorizontalLayout {
+        // ---- sidebar
+        Rectangle {
+            width: 210px;
+            background: Theme.bg;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 2px;
+                Text { text: "Favorites"; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; height: 28px; vertical-alignment: center; x: 8px; }
+                for p in root.places: SidebarItem {
+                    title: p.title;
+                    icon: p.icon;
+                    icon-bg: p.icon == "trash" ? Theme.gray : p.icon == "drive" ? Theme.gray : Theme.tint;
+                    selected: root.cwd == p.path;
+                    clicked => { root.open-place(p.path); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 8px;
+                    Text { text: "Storage"; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; }
+                    Meter { h: 8px; value: root.storage-frac; }
+                    Text { text: root.storage-text; font-size: Theme.footnote; color: Theme.label2; }
+                }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.sep; }
+        // ---- main
+        Rectangle {
+            background: Theme.plain;
+            horizontal-stretch: 1;
+            VerticalLayout {
+                // toolbar
+                Rectangle {
+                    height: 48px;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 12px;
+                        spacing: 2px;
+                        PlainButton { icon: "chevron-left"; enabled: root.can-back; clicked => { root.go-back(); } }
+                        PlainButton { icon: "up"; enabled: root.cwd != "/"; clicked => { root.go-up(); } }
+                        Text { text: root.cwd-title; font-size: Theme.title3; font-weight: 700; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        if root.clip-label != "": Button { text: "Paste Here"; kind: "filled"; y: 8px; clicked => { root.paste(); } }
+                        if root.clip-label != "": PlainButton { text: "Cancel"; clicked => { root.cancel-clip(); } }
+                        if root.in-trash && !root.selecting: PlainButton { text: "Empty"; color: Theme.red; enabled: root.items.length > 0; clicked => { root.empty-trash(); } }
+                        if !root.selecting && !root.in-trash: PlainButton { icon: "plus"; clicked => { root.new-folder(); } }
+                        PlainButton { icon: root.grid ? "list" : "grid"; clicked => { root.grid = !root.grid; } }
+                        PlainButton { icon: "eye"; color: root.show-hidden ? Theme.tint : Theme.label3; clicked => { root.set-hidden(!root.show-hidden); } }
+                        PlainButton { text: root.selecting ? "Done" : "Select"; bold: root.selecting; clicked => { root.set-selecting(!root.selecting); } }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.sep; }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    if root.items.length == 0: EmptyState { icon: root.in-trash ? "trash" : "folder"; title: root.in-trash ? "Trash Is Empty" : "Folder Is Empty"; }
+                    // grid view
+                    if root.grid: Flickable {
+                        property <int> cols: Math.max(1, Math.floor((self.width - 24px) / 150px));
+                        content-height: Math.ceil(root.items.length / self.cols) * 160px + 24px;
+                        for f[i] in root.items: Rectangle {
+                            x: 12px + Math.mod(i, parent.cols) * 150px;
+                            y: 12px + Math.floor(i / parent.cols) * 160px;
+                            width: 140px;
+                            height: 150px;
+                            border-radius: 14px;
+                            background: f.selected ? Theme.tint.with-alpha(0.18) : gta.pressed ? Theme.pressed : transparent;
+                            gta := TouchArea { clicked => { if (root.selecting) { root.toggle-select(i); } else { root.activate(i); } } }
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 4px;
+                                HorizontalLayout { alignment: center; KindIcon { kind: f.kind; size: 72px; } }
+                                Text { text: f.name; font-size: Theme.footnote; color: Theme.label; horizontal-alignment: center; wrap: word-wrap; overflow: elide; max-height: 36px; }
+                                Text { text: f.dir ? f.date : f.size; font-size: Theme.caption; color: Theme.label2; horizontal-alignment: center; }
+                            }
+                            if root.selecting: Rectangle {
+                                x: parent.width - 30px;
+                                y: 6px;
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: f.selected ? Theme.tint : Theme.card;
+                                border-width: f.selected ? 0px : 1.5px;
+                                border-color: Theme.label3;
+                                if f.selected: Icon { name: "check"; color: white; size: 14px; stroke: 2.6px; }
+                            }
+                        }
+                    }
+                    // list view
+                    if !root.grid: Flickable {
+                        content-height: lv.preferred-height;
+                        lv := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            for f[i] in root.items: Rectangle {
+                                height: 56px;
+                                border-radius: 10px;
+                                background: f.selected ? Theme.tint.with-alpha(0.18) : lta.pressed ? Theme.pressed : transparent;
+                                lta := TouchArea { clicked => { if (root.selecting) { root.toggle-select(i); } else { root.activate(i); } } }
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 12px;
+                                    spacing: 12px;
+                                    if root.selecting: Rectangle {
+                                        width: 24px;
+                                        height: 24px;
+                                        y: 16px;
+                                        border-radius: 12px;
+                                        background: f.selected ? Theme.tint : transparent;
+                                        border-width: f.selected ? 0px : 1.5px;
+                                        border-color: Theme.label3;
+                                        if f.selected: Icon { name: "check"; color: white; size: 14px; stroke: 2.6px; }
+                                    }
+                                    KindIcon { kind: f.kind; size: 36px; y: 10px; }
+                                    Text { text: f.name; font-size: Theme.body; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                    Text { text: f.date; width: 180px; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; }
+                                    Text { text: f.dir ? "—" : f.size; width: 90px; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                                    if !f.dir: Rectangle { width: 16px; }
+                                    if f.dir: Icon { name: "chevron-right"; size: 16px; y: 20px; color: Theme.label3; stroke: 2.4px; }
+                                }
+                                Rectangle { x: 56px; y: parent.height - 1px; height: 1px; width: parent.width - 56px; background: Theme.sep; }
+                            }
+                        }
+                    }
+                }
+                // selection action bar
+                if root.selecting: Rectangle {
+                    height: 64px;
+                    background: Theme.bg;
+                    Rectangle { y: 0; height: 1px; background: Theme.sep; }
+                    HorizontalLayout {
+                        padding: 10px;
+                        padding-left: 20px;
+                        spacing: 12px;
+                        Text { text: root.sel-count + " selected"; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; horizontal-stretch: 1; }
+                        Button { text: "Copy"; icon: "copy"; kind: "tinted"; enabled: root.sel-count > 0 && !root.in-trash; clicked => { root.copy(); } }
+                        Button { text: root.in-trash ? "Restore…" : "Move"; icon: "move"; kind: "tinted"; enabled: root.sel-count > 0; clicked => { root.cut(); } }
+                        Button { text: "Rename"; icon: "pencil"; kind: "tinted"; enabled: root.sel-count == 1 && !root.in-trash; clicked => { root.rename(); } }
+                        Button { text: root.in-trash ? "Delete Now" : "Delete"; icon: "trash"; kind: "destructive-tinted"; enabled: root.sel-count > 0; clicked => { root.confirm-delete = true; } }
+                    }
+                }
+            }
+        }
+    }
+    if root.name-sheet: Sheet {
+        title: root.name-sheet-title;
+        ok-text: "Save";
+        ok-enabled: root.name-text != "";
+        cancel => { root.name-sheet = false; }
+        ok => { root.name-sheet = false; root.name-done(root.name-text); }
+        nf := Field { text <=> root.name-text; placeholder: "Name"; accepted => { root.name-sheet = false; root.name-done(root.name-text); } }
+        init => { nf.focus(); }
+    }
+    if root.confirm-delete: Alert {
+        title: root.in-trash ? "Delete " + root.sel-count + " item(s) permanently?" : "Move " + root.sel-count + " item(s) to Trash?";
+        message: root.in-trash ? "This cannot be undone." : "";
+        primary: "Delete";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.confirm-delete = false; root.delete(); }
+        secondary-clicked => { root.confirm-delete = false; }
+    }
+    if root.info-text != "": Alert {
+        title: "Can’t Open File";
+        message: root.info-text;
+        primary: "OK";
+        primary-clicked => { root.info-text = ""; }
+    }
+    if root.toast != "": Toast {
+        x: (root.width - self.width) / 2 + 100px;
+        y: root.height - self.height - 90px;
+        text: root.toast;
+    }
+}

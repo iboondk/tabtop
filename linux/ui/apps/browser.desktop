@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Icon=/root/ui/icons/browser.png
+Exec=st -T Browser -g 40x8 -e /root/ui/placeholder.sh Browser

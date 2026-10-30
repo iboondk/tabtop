@@ -1,0 +1,13 @@
+[package]
+name = "preview"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+slint = { workspace = true }
+tkit = { workspace = true }
+png = "0.17"
+jpeg-decoder = { version = "0.3", default-features = false }
+
+[build-dependencies]
+slint-build = "1"

@@ -1,0 +1,54 @@
+{
+ "app": "Clock",
+ "menus": [
+  {
+   "title": "Clock",
+   "items": [
+    {
+     "label": "About Clock"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Clock",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Clock Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/clock/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

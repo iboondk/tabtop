@@ -1,0 +1,1 @@
+Photos: ~/Pictures grid with downscaled thumbnails; fit/1:1 viewer, swipe/next/prev, delete. Source: build/apps/rs/apps/photos (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/photos/run

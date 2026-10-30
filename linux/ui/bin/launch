@@ -1,0 +1,9 @@
+#!/bin/sh
+# launch <id> : start (or bring to front) an app from /root/ui/apps.json via the shell.
+[ -n "$1" ] || { echo "usage: launch <id>" >&2; exit 2; }
+export DISPLAY=${DISPLAY:-:0} PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=${HOME:-/root}
+if pgrep -x tshell >/dev/null 2>&1 && /root/ui/bin/tshell ctl launch "$1"; then exit 0; fi
+# fallback when the shell is not running: exec straight from the registry
+cmd=$(tr '{' '\n' < /root/ui/apps.json | grep "\"id\" *: *\"$1\"" | sed -n 's/.*"exec" *: *"\([^"]*\)".*/\1/p' | head -n1)
+[ -n "$cmd" ] || { echo "launch: unknown app '$1'" >&2; exit 1; }
+setsid sh -c "exec $cmd" >/tmp/app-$1.log 2>&1 </dev/null &

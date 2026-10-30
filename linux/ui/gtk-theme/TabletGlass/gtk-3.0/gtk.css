@@ -1,0 +1,3 @@
+/* TabletGlass GTK3 theme: Adwaita base + TabletOS iOS-26-style overrides */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+@import url("file:///root/ui/tablet-ios.css");

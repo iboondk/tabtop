@@ -1,0 +1,62 @@
+import { Theme, Icon, PlainButton, Field, EmptyState, Toast } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export component AppWindow inherits Window {
+    title: "Preview";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+    in-out property <image> page;
+    in-out property <string> doc-name: "Preview";
+    in-out property <int> page-no: 1;
+    in-out property <int> pages: 0;
+    in-out property <int> zoom: 100;   // percent of fit-width
+    in-out property <bool> busy;
+    in-out property <string> error;
+    in-out property <bool> is-pdf;
+    callback go(int);
+    callback set-zoom(int);
+    callback open-file();
+    VerticalLayout {
+        Rectangle {
+            height: 48px;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 10px;
+                spacing: 4px;
+                PlainButton { icon: "folder"; clicked => { root.open-file(); } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text { text: root.doc-name; font-size: Theme.body; font-weight: 600; color: Theme.label; horizontal-alignment: center; overflow: elide; }
+                    if root.is-pdf: Text { text: "Page " + root.page-no + " of " + root.pages + (root.busy ? "  · rendering…" : ""); font-size: Theme.caption; color: Theme.label2; horizontal-alignment: center; }
+                }
+                PlainButton { icon: "zoom-out"; clicked => { root.set-zoom(root.zoom - 25); } }
+                Text { text: root.zoom + "%"; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; width: 48px; horizontal-alignment: center; }
+                PlainButton { icon: "zoom-in"; clicked => { root.set-zoom(root.zoom + 25); } }
+                if root.is-pdf: PlainButton { icon: "chevron-left"; enabled: root.page-no > 1; clicked => { root.go(root.page-no - 1); } }
+                if root.is-pdf: PlainButton { icon: "chevron-right"; enabled: root.page-no < root.pages; clicked => { root.go(root.page-no + 1); } }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.sep; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.dark ? #1C1C1E : #E5E5EA;
+            if root.error != "": EmptyState { icon: "doc"; title: "Can’t Open Document"; subtitle: root.error; }
+            fl := Flickable {
+                content-width: max(self.width, root.page.width * 1px + 40px);
+                content-height: max(self.height, root.page.height * 1px + 40px);
+                Rectangle {
+                    x: max(20px, (fl.width - self.width) / 2);
+                    y: 20px;
+                    width: root.page.width * 1px;
+                    height: root.page.height * 1px;
+                    background: white;
+                    border-width: 1px;
+                    border-color: #00000020;
+                    Image { source: root.page; width: parent.width; height: parent.height; }
+                }
+            }
+        }
+    }
+}

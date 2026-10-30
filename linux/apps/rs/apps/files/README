@@ -1,0 +1,1 @@
+Files: places sidebar, grid/list, open with apps, new folder, rename, copy/move, trash. Source: build/apps/rs/apps/files (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/files/run

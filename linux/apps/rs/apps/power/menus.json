@@ -1,0 +1,44 @@
+{
+ "app": "Power",
+ "menus": [
+  {
+   "title": "Power",
+   "items": [
+    {
+     "label": "About Power"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Power",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Power Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/power/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

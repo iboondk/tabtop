@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Icon=/root/ui/icons/files.png
+Exec=st -T Files -g 40x8 -e /root/ui/placeholder.sh Files

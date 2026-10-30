@@ -1,0 +1,53 @@
+import { Theme, Icon, Alert } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+component Action inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> label;
+    in property <color> tile;
+    callback clicked();
+    spacing: 10px;
+    alignment: center;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 64px;
+            height: 64px;
+            border-radius: 32px;
+            background: ta.pressed ? root.tile.darker(0.2) : root.tile;
+            Icon { name: root.icon; color: white; size: 30px; stroke: 2.2px; }
+            ta := TouchArea { clicked => { root.clicked(); } }
+        }
+    }
+    Text { text: root.label; font-size: Theme.body; font-weight: 500; color: Theme.label; horizontal-alignment: center; }
+}
+
+export component AppWindow inherits Window {
+    title: "Power";
+    default-font-family: "Inter Variable";
+    background: Theme.elevated;
+    in-out property <string> confirm;
+    in-out property <string> busy;
+    callback act(string);
+    VerticalLayout {
+        padding: 20px;
+        spacing: 18px;
+        Text { text: root.busy != "" ? root.busy : "Turn off, restart or lock?"; font-size: Theme.title3; font-weight: 700; color: Theme.label; horizontal-alignment: center; }
+        HorizontalLayout {
+            alignment: space-around;
+            Action { icon: "lock"; label: "Lock"; tile: Theme.gray; clicked => { root.act("lock"); } }
+            Action { icon: "restart"; label: "Restart"; tile: Theme.orange; clicked => { root.confirm = "restart"; } }
+            Action { icon: "power"; label: "Shut Down"; tile: Theme.red; clicked => { root.confirm = "poweroff"; } }
+            Action { icon: "close"; label: "Cancel"; tile: Theme.fill; clicked => { root.act("cancel"); } }
+        }
+    }
+    if root.confirm != "": Alert {
+        title: root.confirm == "restart" ? "Restart now?" : "Shut down now?";
+        message: "Unsaved work in open apps will be lost.";
+        primary: root.confirm == "restart" ? "Restart" : "Shut Down";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.act(root.confirm); root.confirm = ""; }
+        secondary-clicked => { root.confirm = ""; }
+    }
+}

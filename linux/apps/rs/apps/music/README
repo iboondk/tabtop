@@ -1,0 +1,1 @@
+Music: ~/Music library; mp3/ogg/flac/wav decoded in-process (symphonia) and streamed to aplay. Source: build/apps/rs/apps/music (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/music/run

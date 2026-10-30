@@ -1,0 +1,7 @@
+#!/bin/sh
+H=/root/ui/hooks
+case "$1" in
+  get) [ "$(cat /root/ui/state/airplane 2>/dev/null)" = "1" ] && echo 1 || echo 0 ;;
+  on)  $H/wifi.local off; $H/bluetooth.local off ;;
+  off) $H/wifi.local on; $H/bluetooth.local on ;;
+esac

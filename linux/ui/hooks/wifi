@@ -1,0 +1,10 @@
+#!/bin/sh
+# Control Center toggle hook: wifi get|on|off
+# The real implementation belongs to the system owner: drop an executable
+# /root/ui/hooks/wifi.local taking get|on|off (get prints 1/0).
+. /root/ui/hooks/_state.sh
+case "$1" in
+  get) if [ -x /root/ui/hooks/wifi.local ]; then /root/ui/hooks/wifi.local get; else st_get wifi 0; fi ;;
+  on)  st_set wifi 1; run_local wifi on ;;
+  off) st_set wifi 0; run_local wifi off ;;
+esac

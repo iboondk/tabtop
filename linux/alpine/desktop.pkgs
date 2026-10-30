@@ -1,0 +1,27 @@
+# Top-level packages added on top of rootfs.pkgs / extra1.pkgs / tz.pkgs (their dependencies resolve automatically).
+# Apps and tools
+netsurf
+mupdf-tools
+font-inter
+font-dejavu
+tzdata
+xdpyinfo
+xinput
+xsetroot
+# On-device build tools: mshell, the display shim, fbpan, btd and the app linker step all compile on the tablet
+build-base
+linux-headers
+libx11-dev
+libxext-dev
+libxft-dev
+libxrender-dev
+libxcomposite-dev
+libxdamage-dev
+libxfixes-dev
+libxtst-dev
+libxcursor-dev
+imlib2-dev
+freetype-dev
+fontconfig-dev
+xorg-server-dev
+pixman-dev

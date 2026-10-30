@@ -1,0 +1,9 @@
+musl
+zlib
+zstd-libs
+libelf
+libbz2
+musl-fts
+xz-libs
+libdw
+strace

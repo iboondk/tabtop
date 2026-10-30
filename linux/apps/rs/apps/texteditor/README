@@ -1,0 +1,1 @@
+Text Editor: open/save text files, monospace/wrap toggles, font size. Source: build/apps/rs/apps/texteditor (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/texteditor/run

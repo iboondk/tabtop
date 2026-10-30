@@ -1,0 +1,7 @@
+[
+  {"id": "terminal", "name": "Terminal", "icon": "/root/ui/icons/terminal.png", "exec": "st -f 'DejaVu Sans Mono:size=14' -e sh", "category": "System"},
+  {"id": "files", "name": "Files", "icon": "/root/ui/icons/files.png", "exec": "st -T Files -g 40x8 -e /root/ui/placeholder.sh Files", "category": "System"},
+  {"id": "browser", "name": "Browser", "icon": "/root/ui/icons/browser.png", "exec": "st -T Browser -g 40x8 -e /root/ui/placeholder.sh Browser", "category": "Internet"},
+  {"id": "settings", "name": "Settings", "icon": "/root/ui/icons/settings.png", "exec": "st -T Settings -g 40x8 -e /root/ui/placeholder.sh Settings", "category": "System"},
+  {"id": "keyboard", "name": "Keyboard", "icon": "/root/ui/icons/keyboard.png", "exec": "/root/ui/kbd-toggle.sh", "category": "Utilities"}
+]

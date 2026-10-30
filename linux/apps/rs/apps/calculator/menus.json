@@ -1,0 +1,64 @@
+{
+ "app": "Calculator",
+ "menus": [
+  {
+   "title": "Calculator",
+   "items": [
+    {
+     "label": "About Calculator"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit Calculator",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Edit",
+   "items": [
+    {
+     "label": "Clear",
+     "shortcut": "Esc",
+     "action": "key:Escape"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "Calculator Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/calculator/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

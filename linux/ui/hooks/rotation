@@ -1,0 +1,10 @@
+#!/bin/sh
+# Control Center toggle hook: rotation get|on|off
+# The real implementation belongs to the system owner: drop an executable
+# /root/ui/hooks/rotation.local taking get|on|off (get prints 1/0).
+. /root/ui/hooks/_state.sh
+case "$1" in
+  get) if [ -x /root/ui/hooks/rotation.local ]; then /root/ui/hooks/rotation.local get; else st_get rotation 0; fi ;;
+  on)  st_set rotation 1; run_local rotation on ;;
+  off) st_set rotation 0; run_local rotation off ;;
+esac

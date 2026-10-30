@@ -1,0 +1,54 @@
+{
+ "app": "System Settings",
+ "menus": [
+  {
+   "title": "System Settings",
+   "items": [
+    {
+     "label": "About System Settings"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Quit System Settings",
+     "shortcut": "Ctrl+Q",
+     "action": "key:ctrl+q"
+    }
+   ]
+  },
+  {
+   "title": "File",
+   "items": [
+    {
+     "label": "Close Window",
+     "shortcut": "Ctrl+W",
+     "action": "key:ctrl+w"
+    }
+   ]
+  },
+  {
+   "title": "Window",
+   "items": [
+    {
+     "label": "Minimize",
+     "action": "wm:minimize"
+    },
+    {
+     "label": "Zoom",
+     "action": "wm:maximize"
+    }
+   ]
+  },
+  {
+   "title": "Help",
+   "items": [
+    {
+     "label": "System Settings Help",
+     "action": "exec:/opt/apps/texteditor/run /opt/apps/settings/README"
+    }
+   ]
+  }
+ ],
+ "notes": "action 'key:<combo>' = send that key (xdotool key) to the app window; Ctrl stands in for Cmd"
+}

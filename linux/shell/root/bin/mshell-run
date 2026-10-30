@@ -1,0 +1,37 @@
+#!/bin/sh
+# Respawn wrapper for mshell (macOS-style desktop: window manager + compositor + shell in one process).
+# Crash -> restart after 1 s. Three failures within 20 s each -> fall back to openbox + the previous
+# shell (tshell) so the tablet stays usable; logged to /var/log/display-fallback.log.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DISPLAY=${DISPLAY:-:0} HOME=/root
+export XCURSOR_THEME=MacArrow XCURSOR_SIZE=24 GDK_GL=disable NO_AT_BRIDGE=1 GTK_OVERLAY_SCROLLING=1
+# tkit apps: use core pointer events. Their XI2 raw path only knows RawButton*, but the touchscreen produces
+# RawTouch*, so real finger taps never reached the apps; core events (touch pointer emulation) work.
+export TK_NO_XI2=1
+if [ -f /opt/pixbuf-compat/loaders.cache ]; then
+  export LD_LIBRARY_PATH=/opt/pixbuf-compat/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  export GDK_PIXBUF_MODULE_FILE=/opt/pixbuf-compat/loaders.cache
+fi
+# single instance
+if [ -f /tmp/mshell-run.pid ] && kill -0 $(cat /tmp/mshell-run.pid) 2>/dev/null; then echo "mshell-run already running"; exit 0; fi
+echo $$ > /tmp/mshell-run.pid
+rm -f /tmp/mshell.stop
+fails=0
+arg=${MSHELL_FIRST_ARG-}
+while :; do
+  start=$(date +%s)
+  /root/shell/bin/mshell $arg >> /tmp/mshell.out 2>&1
+  rc=$?
+  [ -f /tmp/mshell.stop ] && exit 0
+  arg=
+  # rc 2: another window manager still owns the screen (e.g. openbox shutting down): wait, do not count it
+  if [ $rc -eq 2 ]; then for n in openbox; do p=$(pidof $n) && kill $p; done; sleep 1; continue; fi
+  if [ $(( $(date +%s) - start )) -lt 20 ] && [ $rc -ne 0 ]; then fails=$((fails + 1)); else fails=0; fi
+  if [ $fails -ge 3 ]; then
+    echo "$(date) mshell failed 3 times (last rc $rc): falling back to openbox + tshell" >> /var/log/display-fallback.log
+    setsid nohup openbox > /tmp/openbox.out 2>&1 < /dev/null &
+    sleep 1
+    setsid nohup /root/ui/bin/tshell-run > /dev/null 2>&1 < /dev/null &
+    exit 1
+  fi
+  sleep 1
+done

@@ -1,0 +1,5 @@
+Name: fontconfig
+Description: device fontconfig (linked on the tablet)
+Version: 2.16.0
+Libs: -lfontconfig
+Cflags:

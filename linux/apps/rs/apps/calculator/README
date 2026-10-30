@@ -1,0 +1,1 @@
+Calculator: iOS-style keypad with scientific functions (landscape). Source: build/apps/rs/apps/calculator (Rust + Slint, shared kit rs/tkit). Run: /opt/apps/calculator/run

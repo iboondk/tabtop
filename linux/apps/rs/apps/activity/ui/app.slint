@@ -1,0 +1,267 @@
+import { Theme, Icon, Section, Row, Segmented, Button, PlainButton, CircleButton, Field, Meter, Alert, Toast, Toggle } from "../../../tkit/ui/ios.slint";
+import { ListView } from "std-widgets.slint";
+
+export { Theme }
+
+export struct Proc {
+    pid: int,
+    name: string,
+    cmd: string,
+    cpu: string,
+    cpu-f: float,
+    mem: string,
+    mem-f: float,
+    threads: int,
+    state: string,
+    kernel: bool,
+}
+
+component Card inherits Rectangle {
+    in property <string> title;
+    in property <string> icon;
+    border-radius: Theme.r-card;
+    background: Theme.card;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Icon { name: root.icon; size: 18px; color: Theme.label2; y: 1px; }
+            Text { text: root.title; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; }
+        }
+        @children
+    }
+}
+
+component CoreBar inherits VerticalLayout {
+    in property <float> value;
+    in property <string> label;
+    spacing: 4px;
+    Rectangle {
+        width: 28px;
+        border-radius: 6px;
+        background: Theme.fill3;
+        clip: true;
+        Rectangle {
+            y: parent.height - self.height;
+            height: parent.height * max(0.02, min(1, root.value));
+            border-radius: 6px;
+            background: root.value > 0.85 ? Theme.red : root.value > 0.5 ? Theme.orange : Theme.green;
+        }
+    }
+    Text { text: root.label; font-size: Theme.caption; color: Theme.label2; horizontal-alignment: center; }
+}
+
+component Stat inherits VerticalLayout {
+    in property <string> k;
+    in property <string> v;
+    in property <color> c: Theme.label;
+    spacing: 2px;
+    Text { text: root.k; font-size: Theme.footnote; color: Theme.label2; }
+    Text { text: root.v; font-size: Theme.title3; font-weight: 600; color: root.c; }
+}
+
+export component AppWindow inherits Window {
+    title: "Activity Monitor";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+
+    in-out property <[Proc]> procs: [];
+    in-out property <int> sort-index: 0; // 0 memory, 1 cpu, 2 name
+    in-out property <bool> show-kernel: false;
+    in-out property <int> selected-pid: -1;
+    in-out property <string> selected-name: "";
+    in-out property <[float]> cores: [];
+    in-out property <float> cpu-total;
+    in-out property <float> mem-frac;
+    in-out property <string> mem-used;
+    in-out property <string> mem-total;
+    in-out property <string> mem-cached;
+    in-out property <string> swap;
+    in-out property <int> pressure; // 0 normal 1 elevated 2 critical
+    in-out property <string> load;
+    in-out property <string> uptime;
+    in-out property <string> nprocs;
+    in-out property <string> filter;
+    in-out property <bool> confirm-shown;
+    in-out property <bool> confirm-force;
+    in-out property <string> toast;
+    callback resort(int);
+    callback set-kernel(bool);
+    callback kill(int, bool);
+    callback filter-changed(string);
+
+    VerticalLayout {
+        padding: 20px;
+        padding-top: 12px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 16px;
+            Text { text: "Activity Monitor"; font-size: Theme.large-title; font-weight: 700; color: Theme.label; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Field { width: 200px; icon: "search"; placeholder: "Search"; text <=> root.filter; edited(t) => { root.filter-changed(t); } }
+            Segmented {
+                width: 240px;
+                y: 2px;
+                items: ["Memory", "CPU", "Name"];
+                index <=> root.sort-index;
+                selected(i) => { root.resort(i); }
+            }
+        }
+        // ---- summary cards
+        HorizontalLayout {
+            spacing: 16px;
+            height: 150px;
+            Card {
+                title: "MEMORY";
+                icon: "memory";
+                horizontal-stretch: 3;
+                HorizontalLayout {
+                    spacing: 24px;
+                    Stat { k: "Used"; v: root.mem-used; }
+                    Stat { k: "Total"; v: root.mem-total; }
+                    Stat { k: "Cached"; v: root.mem-cached; }
+                    Stat { k: "Swap"; v: root.swap; }
+                }
+                Meter { h: 12px; value: root.mem-frac; color: root.pressure == 2 ? Theme.red : root.pressure == 1 ? Theme.orange : Theme.green; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: 5px;
+                        border-radius: 5px;
+                        background: root.pressure == 2 ? Theme.red : root.pressure == 1 ? Theme.orange : Theme.green;
+                    }
+                    Text {
+                        text: "Memory Pressure: " + (root.pressure == 2 ? "Critical" : root.pressure == 1 ? "Elevated" : "Normal");
+                        font-size: Theme.subhead;
+                        color: Theme.label2;
+                    }
+                }
+            }
+            Card {
+                title: "CPU  " + Math.round(root.cpu-total * 100) + "%";
+                icon: "cpu";
+                horizontal-stretch: 2;
+                HorizontalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    for c[i] in root.cores: CoreBar { value: c; label: "" + (i + 1); }
+                    VerticalLayout {
+                        padding-left: 14px;
+                        spacing: 6px;
+                        Stat { k: "Load"; v: root.load; }
+                        Stat { k: "Processes"; v: root.nprocs; }
+                    }
+                }
+            }
+        }
+        // ---- process table
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: Theme.r-group;
+            background: Theme.card;
+            clip: true;
+            VerticalLayout {
+                // header
+                Rectangle {
+                    height: 44px;
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        spacing: 12px;
+                        Text { text: "Process"; horizontal-stretch: 1; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; vertical-alignment: center; }
+                        Text { text: "PID"; width: 80px; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                        Text { text: "Threads"; width: 80px; font-size: Theme.footnote; font-weight: 600; color: Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                        Text { text: "% CPU"; width: 90px; font-size: Theme.footnote; font-weight: 600; color: root.sort-index == 1 ? Theme.tint : Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                        Text { text: "Memory"; width: 110px; font-size: Theme.footnote; font-weight: 600; color: root.sort-index == 0 ? Theme.tint : Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.sep; }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for p[i] in root.procs: Rectangle {
+                        height: 48px;
+                        background: p.pid == root.selected-pid ? Theme.tint.with-alpha(0.16) : ta.pressed ? Theme.pressed : transparent;
+                        ta := TouchArea {
+                            clicked => {
+                                root.selected-pid = p.pid;
+                                root.selected-name = p.name;
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 20px;
+                            padding-right: 20px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text { text: p.name; font-size: Theme.body; color: p.kernel ? Theme.label2 : Theme.label; overflow: elide; }
+                            }
+                            Text { text: p.pid; width: 80px; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                            Text { text: p.threads; width: 80px; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; horizontal-alignment: right; }
+                            Text { text: p.cpu; width: 90px; font-size: Theme.body; color: p.cpu-f > 50 ? Theme.orange : Theme.label; vertical-alignment: center; horizontal-alignment: right; }
+                            Text { text: p.mem; width: 110px; font-size: Theme.body; color: Theme.label; vertical-alignment: center; horizontal-alignment: right; }
+                        }
+                        Rectangle { x: 20px; y: parent.height - 1px; height: 1px; width: parent.width - 20px; background: Theme.sep; }
+                    }
+                }
+                // action bar
+                Rectangle {
+                    height: 64px;
+                    Rectangle { y: 0; height: 1px; background: Theme.sep; }
+                    HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        alignment: space-between;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Toggle { y: (parent.height - self.height) / 2; checked: root.show-kernel; toggled(v) => { root.set-kernel(v); } }
+                            Text { text: "Show system processes"; font-size: Theme.subhead; color: Theme.label2; vertical-alignment: center; }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            padding-top: 10px;
+                            padding-bottom: 10px;
+                            Text {
+                                text: root.selected-pid >= 0 ? root.selected-name + " (" + root.selected-pid + ")" : "Select a process";
+                                font-size: Theme.subhead;
+                                color: Theme.label2;
+                                vertical-alignment: center;
+                            }
+                            Button {
+                                text: "Quit";
+                                kind: "gray";
+                                enabled: root.selected-pid > 1;
+                                clicked => { root.confirm-force = false; root.confirm-shown = true; }
+                            }
+                            Button {
+                                text: "Force Quit";
+                                kind: "destructive";
+                                enabled: root.selected-pid > 1;
+                                clicked => { root.confirm-force = true; root.confirm-shown = true; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if root.confirm-shown: Alert {
+        title: (root.confirm-force ? "Force quit “" : "Quit “") + root.selected-name + "”?";
+        message: root.confirm-force ? "Unsaved changes will be lost." : "The process will be asked to quit.";
+        primary: root.confirm-force ? "Force Quit" : "Quit";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.confirm-shown = false; root.kill(root.selected-pid, root.confirm-force); }
+        secondary-clicked => { root.confirm-shown = false; }
+    }
+    if root.toast != "": Toast {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 90px;
+        text: root.toast;
+    }
+}

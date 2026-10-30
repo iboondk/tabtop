@@ -1,0 +1,9 @@
+#!/bin/sh
+# stop mshell and its respawn wrapper (procps pkill does not work in this chroot; scan /proc)
+touch /tmp/mshell.stop
+for d in /proc/[0-9]*; do
+  case "$(tr '\0' ' ' < $d/cmdline 2>/dev/null)" in *bin/mshell-run*) kill ${d#/proc/} 2>/dev/null ;; esac
+done
+p=$(pidof mshell) && kill $p
+i=0; while [ $i -lt 20 ] && pidof mshell >/dev/null; do usleep 100000; i=$((i+1)); done
+rm -f /tmp/mshell.stop

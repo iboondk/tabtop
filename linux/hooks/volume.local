@@ -1,0 +1,11 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+S=/root/ui/state/volume
+case "$1" in
+  get) cat $S 2>/dev/null || echo 60 ;;
+  set) v=$2; [ "$v" -lt 0 ] && v=0; [ "$v" -gt 100 ] && v=100
+       echo $v > $S
+       d=$((v * 100 / 100))   # 0..100 -> codec digital volume 0..100 (84 = 0 dB)
+       amixer -c 0 -q cset name="RX1 Digital Volume" $d
+       amixer -c 0 -q cset name="RX2 Digital Volume" $d ;;
+esac

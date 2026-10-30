@@ -1,0 +1,10 @@
+#!/bin/sh
+# Control Center toggle hook: bluetooth get|on|off
+# The real implementation belongs to the system owner: drop an executable
+# /root/ui/hooks/bluetooth.local taking get|on|off (get prints 1/0).
+. /root/ui/hooks/_state.sh
+case "$1" in
+  get) if [ -x /root/ui/hooks/bluetooth.local ]; then /root/ui/hooks/bluetooth.local get; else st_get bluetooth 0; fi ;;
+  on)  st_set bluetooth 1; run_local bluetooth on ;;
+  off) st_set bluetooth 0; run_local bluetooth off ;;
+esac

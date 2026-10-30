@@ -1,0 +1,18 @@
+#!/bin/sh
+# Browser: NetSurf (GTK3) with the shared GTK theme, a local start page and low-memory settings.
+export LD_LIBRARY_PATH=/opt/apps/common/lib GDK_PIXBUF_MODULE_FILE=/opt/apps/common/lib/gdk-pixbuf/loaders.cache
+C="${HOME:-/root}/.config/netsurf"
+if [ ! -f "$C/Choices" ]; then
+  mkdir -p "$C"
+  cat > "$C/Choices" <<CH
+homepage_url:file:///opt/apps/browser/start.html
+font_size:150
+font_min_size:110
+memory_cache_size:8388608
+disc_cache_size:33554432
+enable_javascript:1
+button_type:2
+search_url_bar:1
+CH
+fi
+exec netsurf-gtk3 "${@:-file:///opt/apps/browser/start.html}"

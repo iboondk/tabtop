@@ -1,0 +1,113 @@
+import { Theme, Icon, PlainButton, CircleButton, Field, Alert, EmptyState, Toast, Editor } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct Note {
+    path: string,
+    title: string,
+    preview: string,
+    date: string,
+}
+
+export component AppWindow inherits Window {
+    title: "Notes";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+    in-out property <[Note]> notes: [];
+    in-out property <int> current: -1;
+    in-out property <string> body;
+    in-out property <string> search;
+    in-out property <string> edited-date;
+    in-out property <bool> confirm-delete;
+    in-out property <bool> sidebar: true;
+    callback select(int);
+    callback new-note();
+    callback delete-note();
+    callback text-changed(string);
+    callback search-changed(string);
+    public function focus-editor() { ed.focus(); }
+
+    HorizontalLayout {
+        if root.sidebar: Rectangle {
+            width: 260px;
+            background: Theme.bg;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text { text: "Notes"; font-size: Theme.large-title; font-weight: 700; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; }
+                    CircleButton { icon: "compose"; color: Theme.yellow.darker(0.15); clicked => { root.new-note(); } }
+                }
+                Field { icon: "search"; placeholder: "Search"; text <=> root.search; edited(t) => { root.search-changed(t); } }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.r-group;
+                    background: Theme.card;
+                    clip: true;
+                    if root.notes.length == 0: Text { text: "No Notes"; color: Theme.label3; font-size: Theme.body; }
+                    Flickable {
+                        content-height: col.preferred-height;
+                        col := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            for n[i] in root.notes: Rectangle {
+                                height: 62px;
+                                background: i == root.current ? Theme.yellow.with-alpha(0.35) : ta.pressed ? Theme.pressed : transparent;
+                                ta := TouchArea { clicked => { root.select(i); } }
+                                VerticalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 18px;
+                                    alignment: center;
+                                    spacing: 3px;
+                                    Text { text: n.title; font-size: Theme.body; font-weight: 600; color: Theme.label; overflow: elide; }
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        Text { text: n.date; font-size: Theme.subhead; color: Theme.label; }
+                                        Text { text: n.preview; font-size: Theme.subhead; color: Theme.label2; overflow: elide; horizontal-stretch: 1; }
+                                    }
+                                }
+                                if i < root.notes.length - 1: Rectangle { x: 18px; y: parent.height - 1px; height: 1px; width: parent.width - 18px; background: Theme.sep; }
+                            }
+                        }
+                    }
+                }
+                Text { text: root.notes.length + " Notes"; font-size: Theme.footnote; color: Theme.label2; horizontal-alignment: center; }
+            }
+        }
+        Rectangle {
+            background: Theme.plain;
+            horizontal-stretch: 1;
+            VerticalLayout {
+                Rectangle {
+                    height: 48px;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 12px;
+                        spacing: 4px;
+                        PlainButton { icon: "sidebar"; color: Theme.yellow.darker(0.2); clicked => { root.sidebar = !root.sidebar; } }
+                        Text { text: root.edited-date; font-size: Theme.footnote; color: Theme.label2; vertical-alignment: center; horizontal-alignment: center; horizontal-stretch: 1; }
+                        PlainButton { icon: "trash"; color: Theme.yellow.darker(0.2); enabled: root.current >= 0; clicked => { root.confirm-delete = true; } }
+                        PlainButton { icon: "compose"; color: Theme.yellow.darker(0.2); clicked => { root.new-note(); } }
+                    }
+                }
+                if root.current < 0: EmptyState { vertical-stretch: 1; icon: "doc"; title: "No Note Selected"; subtitle: "Tap the compose button to start a note."; }
+                ed := Editor {
+                    visible: root.current >= 0;
+                    vertical-stretch: 1;
+                    text <=> root.body;
+                    pad: 28px;
+                    edited(t) => { root.text-changed(t); }
+                }
+            }
+        }
+    }
+    if root.confirm-delete: Alert {
+        title: "Delete Note?";
+        message: "This note will be moved to the Trash.";
+        primary: "Delete";
+        secondary: "Cancel";
+        destructive: true;
+        primary-clicked => { root.confirm-delete = false; root.delete-note(); }
+        secondary-clicked => { root.confirm-delete = false; }
+    }
+}

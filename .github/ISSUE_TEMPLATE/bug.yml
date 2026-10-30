@@ -1,0 +1,15 @@
+name: Bug
+description: Something in TabTop broke
+labels: [bug]
+body:
+  - type: input
+    id: model
+    attributes: { label: Tablet model }
+    validations: { required: true }
+  - type: textarea
+    id: cmd
+    attributes: { label: Command you ran and its full output, render: text }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What you expected }

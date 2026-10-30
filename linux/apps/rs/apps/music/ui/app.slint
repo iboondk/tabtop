@@ -1,0 +1,141 @@
+import { Theme, Icon, PlainButton, CircleButton, SliderBar, Field, EmptyState, Toast } from "../../../tkit/ui/ios.slint";
+export { Theme }
+
+export struct Track { title: string, artist: string, path: string }
+
+export component AppWindow inherits Window {
+    title: "Music";
+    default-font-family: "Inter Variable";
+    default-font-size: Theme.body;
+    background: Theme.bg;
+    in-out property <[Track]> tracks: [];
+    in-out property <int> current: -1;
+    in-out property <bool> playing;
+    in-out property <float> pos;     // seconds
+    in-out property <float> dur;     // seconds
+    in-out property <string> pos-text: "0:00";
+    in-out property <string> left-text: "-0:00";
+    in-out property <float> volume: 0.8;
+    in-out property <bool> shuffle;
+    in-out property <bool> repeat;
+    in-out property <string> status;
+    in-out property <bool> seeking;
+    callback play-index(int);
+    callback toggle();
+    callback next();
+    callback prev();
+    callback seek(float);
+    callback set-volume(float);
+    callback rescan();
+
+    HorizontalLayout {
+        // ---------------- library
+        Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text { text: "Library"; font-size: Theme.large-title; font-weight: 700; color: Theme.label; vertical-alignment: center; horizontal-stretch: 1; }
+                    PlainButton { icon: "restart"; color: Theme.pink; clicked => { root.rescan(); } }
+                }
+                Text { text: root.tracks.length + " Songs · ~/Music"; font-size: Theme.subhead; color: Theme.label2; }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.r-group;
+                    background: Theme.card;
+                    clip: true;
+                    if root.tracks.length == 0: EmptyState { icon: "music"; title: "No Music"; subtitle: "Copy MP3, OGG, FLAC or WAV files into ~/Music."; }
+                    Flickable {
+                        content-height: col.preferred-height;
+                        col := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            for t[i] in root.tracks: Rectangle {
+                                height: 52px;
+                                background: ta.pressed ? Theme.pressed : transparent;
+                                ta := TouchArea { clicked => { root.play-index(i); } }
+                                HorizontalLayout {
+                                    padding-left: 16px;
+                                    padding-right: 16px;
+                                    spacing: 14px;
+                                    Rectangle {
+                                        width: 40px;
+                                        height: 40px;
+                                        y: 6px;
+                                        border-radius: 8px;
+                                        background: @linear-gradient(180deg, #FF6482 0%, #FA2D48 100%);
+                                        Icon { name: i == root.current && root.playing ? "speaker" : "music"; color: white; size: 20px; }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        Text { text: t.title; font-size: Theme.body; color: i == root.current ? Theme.pink : Theme.label; overflow: elide; font-weight: i == root.current ? 600 : 400; }
+                                        Text { text: t.artist; font-size: Theme.subhead; color: Theme.label2; overflow: elide; }
+                                    }
+                                }
+                                if i < root.tracks.length - 1: Rectangle { x: 70px; y: parent.height - 1px; height: 1px; width: parent.width - 70px; background: Theme.sep; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // ---------------- now playing
+        Rectangle {
+            width: 330px;
+            background: Theme.card;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                alignment: center;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 200px;
+                        height: 200px;
+                        border-radius: 24px;
+                        background: @linear-gradient(180deg, #FF6482 0%, #D61F45 100%);
+                        Text { text: "♫"; color: #FFFFFFE6; font-size: 110px; font-family: "DejaVu Sans"; }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 2px;
+                    Text { text: root.current >= 0 ? root.tracks[root.current].title : "Not Playing"; font-size: Theme.title3; font-weight: 600; color: Theme.label; horizontal-alignment: center; overflow: elide; }
+                    Text { text: root.current >= 0 ? root.tracks[root.current].artist : root.status; font-size: Theme.body; color: Theme.pink; horizontal-alignment: center; overflow: elide; }
+                }
+                VerticalLayout {
+                    spacing: 0px;
+                    SliderBar {
+                        value: root.pos;
+                        maximum: max(1, root.dur);
+                        color: Theme.label2;
+                        enabled: root.current >= 0;
+                        changed(v) => { root.seeking = true; root.pos = v; }
+                        released(v) => { root.seeking = false; root.seek(v); }
+                    }
+                    HorizontalLayout {
+                        Text { text: root.pos-text; font-size: Theme.caption; color: Theme.label2; }
+                        Text { text: root.left-text; font-size: Theme.caption; color: Theme.label2; horizontal-alignment: right; }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    CircleButton { icon: "shuffle"; size: 40px; bg: root.shuffle ? Theme.pink.with-alpha(0.18) : transparent; color: root.shuffle ? Theme.pink : Theme.label2; clicked => { root.shuffle = !root.shuffle; } }
+                    CircleButton { icon: "prev"; size: 52px; bg: transparent; clicked => { root.prev(); } }
+                    CircleButton { icon: root.playing ? "pause" : "play"; size: 64px; bg: Theme.fill3; clicked => { root.toggle(); } }
+                    CircleButton { icon: "next"; size: 52px; bg: transparent; clicked => { root.next(); } }
+                    CircleButton { icon: "repeat"; size: 40px; bg: root.repeat ? Theme.pink.with-alpha(0.18) : transparent; color: root.repeat ? Theme.pink : Theme.label2; clicked => { root.repeat = !root.repeat; } }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Icon { name: "speaker-low"; size: 20px; color: Theme.label2; y: 12px; }
+                    SliderBar { value <=> root.volume; color: Theme.label2; changed(v) => { root.set-volume(v); } }
+                    Icon { name: "speaker"; size: 24px; color: Theme.label2; y: 10px; }
+                }
+                if root.status != "" && root.current >= 0: Text { text: root.status; font-size: Theme.footnote; color: Theme.red; horizontal-alignment: center; wrap: word-wrap; }
+            }
+        }
+    }
+}
