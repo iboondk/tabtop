@@ -23,6 +23,7 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "btstack_config.h"
@@ -119,6 +120,19 @@ static hid_dev_t *hid_by_addr(const bd_addr_t a){ for (int i=0;i<MAX_HID;i++) if
 static void uhid_drain(btstack_data_source_t *ds, btstack_data_source_callback_type_t t){
     UNUSED(t); static struct uhid_event_ ev; if (read(ds->source.fd, &ev, sizeof ev) < 0) {}
 }
+static void spawn_hid_bridge(void){
+    pid_t p = fork();
+    if (p == 0){
+        if (fork() == 0){
+            setenv("DISPLAY", ":0", 0);
+            execl(dpath("bthid-x11"), "bthid-x11", (char*)NULL);
+            _exit(127);
+        }
+        _exit(0);
+    } else if (p > 0){
+        int st; waitpid(p, &st, 0);
+    }
+}
 static void uhid_create(hid_dev_t *h){
     const uint8_t *desc = hid_descriptor_storage_get_descriptor_data(h->cid);
     uint16_t len = hid_descriptor_storage_get_descriptor_len(h->cid);
@@ -138,6 +152,7 @@ static void uhid_create(hid_dev_t *h){
     btstack_run_loop_set_data_source_handler(&h->ds, &uhid_drain);
     btstack_run_loop_add_data_source(&h->ds);
     btstack_run_loop_enable_data_source_callbacks(&h->ds, DATA_SOURCE_CALLBACK_READ);
+    spawn_hid_bridge();
     logf_("hid: uhid device created for %s (descriptor %u bytes)", bd_addr_to_str(h->addr), len);
 }
 static void uhid_destroy(hid_dev_t *h){
@@ -219,10 +234,13 @@ static void a2dp_timer(btstack_timer_source_t *t){
 static void a2dp_timer_stop(void){
     mt.time_sent = mt.acc_missed = mt.samples_ready = 0; mt.storage_count = 0; mt.ready = 0; mt.streaming = 0;
     btstack_run_loop_remove_timer(&mt.timer);
+    unlink(dpath("a2dp.active"));
 }
 static void a2dp_timer_start(void){
     mt.max_payload = btstack_min(a2dp_max_media_payload_size(mt.a2dp_cid, mt.local_seid), SBC_STORAGE_SIZE);
     mt.storage_count = 0; mt.ready = 0; mt.streaming = 1;
+    FILE *af = fopen(dpath("a2dp.active"), "w");
+    if (af){ fprintf(af, "%d\n", mt.sample_rate ? mt.sample_rate : 44100); fclose(af); }
     btstack_run_loop_remove_timer(&mt.timer);
     btstack_run_loop_set_timer_handler(&mt.timer, a2dp_timer);
     btstack_run_loop_set_timer(&mt.timer, AUDIO_TIMEOUT_MS); btstack_run_loop_add_timer(&mt.timer);
@@ -393,7 +411,7 @@ static void scan_next_name(void){
 /* ---------- main HCI event handler ---------- */
 static btstack_packet_callback_registration_t hci_cb;
 static char pin_code[17] = "0000";
-static int powered;
+static int powered, discoverable_on;
 
 static void hci_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel); UNUSED(size);
@@ -479,6 +497,7 @@ static btstack_data_source_t ctl_ds;
 static void cmd_status(int fd){
     bd_addr_t a; gap_local_bd_addr(a);
     cprintf(fd, "power %s", powered ? "on" : "off");
+    cprintf(fd, "discoverable %s", discoverable_on ? "on" : "off");
     cprintf(fd, "address %s", bd_addr_to_str(a));
     for (int i=0;i<MAX_HID;i++) if (hids[i].cid) cprintf(fd, "connected %s hid %s", bd_addr_to_str(hids[i].addr), hids[i].fd >= 0 ? "active" : "pending");
     if (mt.a2dp_cid) cprintf(fd, "connected %s audio %s", bd_addr_to_str(mt.addr), mt.streaming ? "streaming" : "idle");
@@ -503,7 +522,7 @@ static void handle_cmd(int fd, char *line){
     if (!strcmp(c, "status")){ cmd_status(fd); cfinish(&fd, "ok"); return; }
     if (!strcmp(c, "list")){ cmd_list(fd); cfinish(&fd, "ok"); return; }
     if (!strcmp(c, "power") && argc > 1){ hci_power_control(strcmp(argv[1], "off") ? HCI_POWER_ON : HCI_POWER_OFF); cfinish(&fd, "ok"); return; }
-    if (!strcmp(c, "discoverable") && argc > 1){ gap_discoverable_control(strcmp(argv[1], "off") != 0); cfinish(&fd, "ok"); return; }
+    if (!strcmp(c, "discoverable") && argc > 1){ discoverable_on = strcmp(argv[1], "off") != 0; gap_discoverable_control(discoverable_on); cfinish(&fd, "ok"); return; }
     if (!strcmp(c, "name") && argc > 1){ gap_set_local_name(argv[1]); cfinish(&fd, "ok"); return; }
     if (!powered){ cfinish(&fd, "error powered off"); return; }
     if (!strcmp(c, "scan")){
@@ -584,7 +603,7 @@ static int ctl_open(void){
 
 /* ---------- main ---------- */
 static btstack_tlv_posix_t tlv_ctx;
-static void on_sig(int s){ UNUSED(s); unlink(dpath("btd.sock")); _exit(0); }
+static void on_sig(int s){ UNUSED(s); unlink(dpath("btd.sock")); unlink(dpath("a2dp.active")); _exit(0); }
 
 int main(int argc, char **argv){
     /* The tablet's own address: `btnvtool -p` on the stock system prints it (board-address). btctl passes it from
@@ -599,6 +618,7 @@ int main(int argc, char **argv){
     setvbuf(stdout, NULL, _IOLBF, 0);
     signal(SIGPIPE, SIG_IGN); signal(SIGTERM, on_sig); signal(SIGINT, on_sig);
     mkdir(datadir, 0755);
+    unlink(dpath("a2dp.active"));
     for (int i=0;i<MAX_HID;i++) hids[i].fd = -1;
 
     btstack_memory_init();

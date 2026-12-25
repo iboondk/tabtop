@@ -12,6 +12,15 @@ export struct Net {
     saved: bool,
 }
 
+export struct BtDev {
+    addr: string,
+    name: string,
+    kind: string,
+    paired: bool,
+    connected: bool,
+    subtitle: string,
+}
+
 export struct KV {
     k: string,
     v: string,
@@ -62,6 +71,52 @@ component NetRow inherits Rectangle {
         }
         if root.net.secure: Icon { y: (parent.height - self.height) / 2; name: "lock"; size: 16px; color: Theme.label2; }
         SignalBars { y: (parent.height - self.height) / 2; bars: root.net.signal; }
+    }
+    if root.sep: Rectangle {
+        x: 48px;
+        y: root.height - 1px;
+        width: root.width - self.x;
+        height: 1px;
+        background: Theme.sep;
+    }
+}
+
+component BtRow inherits Rectangle {
+    in property <BtDev> dev;
+    in property <bool> sep: true;
+    callback clicked();
+    min-height: 52px;
+    background: ta.pressed ? Theme.pressed : transparent;
+    ta := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.dev.kind == "input" ? "keyboard" : root.dev.kind == "audio" ? "speaker" : "bluetooth";
+            color: root.dev.connected ? Theme.tint : Theme.label2;
+            size: 20px;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.dev.name;
+                font-size: Theme.body;
+                color: Theme.label;
+                overflow: elide;
+            }
+            Text {
+                text: root.dev.subtitle;
+                font-size: Theme.footnote;
+                color: root.dev.connected ? Theme.tint : Theme.label2;
+                overflow: elide;
+            }
+        }
+        if root.dev.connected: Icon { y: (parent.height - self.height) / 2; name: "check"; color: Theme.tint; size: 20px; stroke: 2.4px; }
+        if root.dev.paired: Icon { y: (parent.height - self.height) / 2; name: "chevron-right"; color: Theme.label3; size: 16px; }
     }
     if root.sep: Rectangle {
         x: 48px;
@@ -177,7 +232,15 @@ export component AppWindow inherits Window {
     // Bluetooth
     in-out property <bool> bt-present: false;
     in-out property <bool> bt-on: false;
+    in-out property <bool> bt-discoverable: false;
+    in-out property <bool> bt-busy: false;
     in-out property <string> bt-status: "";
+    in-out property <string> bt-connected-name: "";
+    in-out property <[BtDev]> bt-paired: [];
+    in-out property <[BtDev]> bt-found: [];
+    in-out property <bool> bt-sheet-shown: false;
+    in-out property <BtDev> bt-sheet-dev;
+    in-out property <[KV]> bt-sheet-info: [];
     // Display
     in-out property <float> brightness: 0.4;
     in-out property <float> text-scale: 1.0;
@@ -220,6 +283,13 @@ export component AppWindow inherits Window {
     callback wifi-connect(string, string);
     callback wifi-forget(string);
     callback wifi-details();
+    callback bt-toggle(bool);
+    callback bt-set-discoverable(bool);
+    callback bt-scan();
+    callback bt-tap(BtDev);
+    callback bt-connect(string, string);
+    callback bt-disconnect(string);
+    callback bt-forget(string);
     callback set-brightness(float);
     callback set-dark(bool);
     callback set-text-scale(float);
@@ -276,7 +346,7 @@ export component AppWindow inherits Window {
                 }
                 Rectangle { height: 12px; }
                 SidebarItem { title: "Wi-Fi"; icon: "wifi"; icon-bg: Theme.tint; value: root.wifi-present ? (root.wifi-on ? (root.wifi-ssid != "" ? root.wifi-ssid : "Not Connected") : "Off") : "N/A"; selected: root.page == "wifi"; clicked => { root.go("wifi"); } }
-                SidebarItem { title: "Bluetooth"; icon: "bluetooth"; icon-bg: Theme.tint; value: root.bt-present ? (root.bt-on ? "On" : "Off") : "N/A"; selected: root.page == "bluetooth"; clicked => { root.go("bluetooth"); } }
+                SidebarItem { title: "Bluetooth"; icon: "bluetooth"; icon-bg: Theme.tint; value: root.bt-present ? (root.bt-on ? (root.bt-connected-name != "" ? root.bt-connected-name : "On") : "Off") : "N/A"; selected: root.page == "bluetooth"; clicked => { root.go("bluetooth"); } }
                 Rectangle { height: 12px; }
                 SidebarItem { title: "Display & Brightness"; icon: "sun"; icon-bg: Theme.tint; selected: root.page == "display"; clicked => { root.go("display"); } }
                 SidebarItem { title: "Sounds"; icon: "speaker"; icon-bg: Theme.pink; selected: root.page == "sound"; clicked => { root.go("sound"); } }
@@ -300,6 +370,11 @@ export component AppWindow inherits Window {
                     text: root.wifi-busy ? "Scanning…" : "Scan";
                     enabled: !root.wifi-busy;
                     clicked => { root.wifi-scan(); }
+                }
+                if root.page == "bluetooth" && root.bt-on && root.bt-present: PlainButton {
+                    text: root.bt-busy ? "Scanning…" : "Scan";
+                    enabled: !root.bt-busy;
+                    clicked => { root.bt-scan(); }
                 }
             }
             Rectangle {
@@ -349,21 +424,49 @@ export component AppWindow inherits Window {
                 // ===== Bluetooth
                 if root.page == "bluetooth": ScrollPage {
                     pad: 24px;
-                    Section {
+                    if !root.bt-present: EmptyState {
+                        height: 360px;
+                        icon: "bluetooth";
+                        title: "Bluetooth Not Available";
+                        subtitle: "The BTstack daemon (/root/bt/btctl) is not installed on this device.";
+                    }
+                    if root.bt-present: Section {
                         footer: root.bt-status;
                         ToggleRow {
                             title: "Bluetooth";
                             icon: "bluetooth";
                             checked: root.bt-on;
-                            enabled: root.bt-present;
+                            sep: root.bt-on;
+                            toggled(v) => { root.bt-toggle(v); }
+                        }
+                        if root.bt-on: ToggleRow {
+                            title: "Discoverable";
+                            checked: root.bt-discoverable;
                             sep: false;
+                            toggled(v) => { root.bt-set-discoverable(v); }
                         }
                     }
-                    if !root.bt-present: EmptyState {
-                        height: 300px;
-                        icon: "bluetooth";
-                        title: "Not Available Yet";
-                        subtitle: "The Bluetooth controller driver is still being brought up for this device.";
+                    if root.bt-present && root.bt-on && root.bt-paired.length > 0: Section {
+                        header: "MY DEVICES";
+                        for d[i] in root.bt-paired: BtRow {
+                            dev: d;
+                            sep: i < root.bt-paired.length - 1;
+                            clicked => { root.bt-tap(d); }
+                        }
+                    }
+                    if root.bt-present && root.bt-on: Section {
+                        header: "OTHER DEVICES";
+                        if root.bt-found.length == 0: Row {
+                            title: root.bt-busy ? "Searching for nearby devices…" : "No nearby devices found. Tap Scan.";
+                            title-color: Theme.label2;
+                            tappable: false;
+                            sep: false;
+                        }
+                        for d[i] in root.bt-found: BtRow {
+                            dev: d;
+                            sep: i < root.bt-found.length - 1;
+                            clicked => { root.bt-tap(d); }
+                        }
                     }
                 }
                 // ===== Display
@@ -576,6 +679,33 @@ export component AppWindow inherits Window {
         ok => { root.net-detail-shown = false; }
         KVList { rows: root.net-detail; }
         Button { text: "Forget This Network"; kind: "destructive-tinted"; clicked => { root.net-detail-shown = false; root.wifi-forget(root.wifi-ssid); } }
+    }
+    if root.bt-sheet-shown: Sheet {
+        title: root.bt-sheet-dev.name;
+        ok-text: "Done";
+        cancel-text: "";
+        ok => { root.bt-sheet-shown = false; }
+        KVList { rows: root.bt-sheet-info; }
+        if root.bt-sheet-dev.connected: Button {
+            text: "Disconnect";
+            kind: "gray";
+            clicked => { root.bt-sheet-shown = false; root.bt-disconnect(root.bt-sheet-dev.addr); }
+        }
+        if !root.bt-sheet-dev.connected: Button {
+            text: "Connect";
+            kind: "filled";
+            clicked => { root.bt-sheet-shown = false; root.bt-connect(root.bt-sheet-dev.addr, root.bt-sheet-dev.kind == "input" ? "hid" : root.bt-sheet-dev.kind == "audio" ? "audio" : ""); }
+        }
+        if !root.bt-sheet-dev.connected && root.bt-sheet-dev.kind != "input" && root.bt-sheet-dev.kind != "audio": HorizontalLayout {
+            spacing: 8px;
+            Button { text: "Connect Audio"; kind: "tinted"; clicked => { root.bt-sheet-shown = false; root.bt-connect(root.bt-sheet-dev.addr, "audio"); } }
+            Button { text: "Connect Input"; kind: "tinted"; clicked => { root.bt-sheet-shown = false; root.bt-connect(root.bt-sheet-dev.addr, "hid"); } }
+        }
+        Button {
+            text: "Forget This Device";
+            kind: "destructive-tinted";
+            clicked => { root.bt-sheet-shown = false; root.bt-forget(root.bt-sheet-dev.addr); }
+        }
     }
     if root.rename-shown: Sheet {
         title: "Name";

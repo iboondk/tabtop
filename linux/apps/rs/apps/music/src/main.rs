@@ -80,6 +80,52 @@ fn tags(p: &Path) -> (String, String) {
     (title.filter(|s| !s.trim().is_empty()).unwrap_or(fallback), artist.unwrap_or_else(|| p.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default()))
 }
 
+enum AudioOut {
+    Alsa(Child),
+    Bt { file: std::fs::File, out_rate: u32 },
+}
+
+fn bt_a2dp_rate() -> Option<u32> {
+    std::fs::read_to_string("/root/bt/a2dp.active").ok()?.trim().parse::<u32>().ok().filter(|&r| r >= 8000)
+}
+
+fn open_audio(rate: u32, ch: usize) -> std::io::Result<AudioOut> {
+    if let Some(out_rate) = bt_a2dp_rate() {
+        if let Ok(file) = std::fs::OpenOptions::new().write(true).open("/root/bt/a2dp.fifo") {
+            return Ok(AudioOut::Bt { file, out_rate });
+        }
+    }
+    spawn_aplay(rate, ch).map(AudioOut::Alsa)
+}
+
+fn to_bt_stereo_pcm(samples: &[i16], in_ch: usize, in_rate: u32, out_rate: u32, gain: f32) -> Vec<u8> {
+    let in_frames = samples.len() / in_ch.max(1);
+    if in_frames == 0 {
+        return vec![];
+    }
+    let out_frames = if in_rate == out_rate {
+        in_frames
+    } else {
+        ((in_frames as u64 * out_rate as u64) / in_rate.max(1) as u64).max(1) as usize
+    };
+    let mut bytes = Vec::with_capacity(out_frames * 4);
+    let step = in_rate as f64 / out_rate.max(1) as f64;
+    for i in 0..out_frames {
+        let pos = if in_rate == out_rate { i as f64 } else { i as f64 * step };
+        let i0 = (pos as usize).min(in_frames - 1);
+        let i1 = (i0 + 1).min(in_frames - 1);
+        let frac = (pos - i0 as f64) as f32;
+        let sample = |ch_idx: usize| -> i16 {
+            let c = ch_idx.min(in_ch - 1);
+            let s0 = samples[i0 * in_ch + c] as f32;
+            let s1 = samples[i1 * in_ch + c] as f32;
+            ((s0 + (s1 - s0) * frac) * gain).clamp(-32768.0, 32767.0) as i16
+        };
+        bytes.extend_from_slice(&sample(0).to_le_bytes());
+        bytes.extend_from_slice(&sample(1).to_le_bytes());
+    }
+    bytes
+}
 fn spawn_aplay(rate: u32, ch: usize) -> std::io::Result<Child> {
     let args = |dev: Option<&str>| {
         let mut c = Command::new("aplay");
@@ -156,7 +202,7 @@ fn player(rx: Receiver<Cmd>, ev: impl Fn(Ev) + Send + 'static) {
             }
             _ => 0.0,
         };
-        let mut aplay: Option<Child> = None;
+        let mut aplay: Option<AudioOut> = None;
         let mut channels = 0usize;
         let mut sbuf: Option<SampleBuffer<i16>> = None;
         let mut paused = false;
@@ -207,15 +253,23 @@ fn player(rx: Receiver<Cmd>, ev: impl Fn(Ev) + Send + 'static) {
             };
             let spec = *decoded.spec();
             let ch = spec.channels.count();
-            if aplay.is_none() || ch != channels {
-                if let Some(mut a) = aplay.take() {
+            let cur_rate = spec.rate.max(rate);
+            let want_bt = bt_a2dp_rate().is_some();
+            let mode_changed = match aplay.as_ref() {
+                Some(AudioOut::Bt { .. }) => !want_bt,
+                Some(AudioOut::Alsa(_)) => want_bt,
+                None => true,
+            };
+            if mode_changed || ch != channels {
+                if let Some(AudioOut::Alsa(mut a)) = aplay.take() {
                     let _ = a.kill();
+                    let _ = a.wait();
                 }
                 channels = ch;
-                match spawn_aplay(spec.rate.max(rate), ch) {
+                match open_audio(cur_rate, ch) {
                     Ok(a) => aplay = Some(a),
                     Err(e) => {
-                        ev(Ev::Error(format!("aplay failed: {e}")));
+                        ev(Ev::Error(format!("audio output failed: {e}")));
                         finished = false;
                         break;
                     }
@@ -227,16 +281,25 @@ fn player(rx: Receiver<Cmd>, ev: impl Fn(Ev) + Send + 'static) {
             }
             let b = sbuf.as_mut().unwrap();
             b.copy_interleaved_ref(decoded);
-            let mut bytes = Vec::with_capacity(b.samples().len() * 2);
-            for s in b.samples() {
-                bytes.extend_from_slice(&(((*s as f32) * volume * volume) as i16).to_le_bytes());
-            }
-            if let Some(a) = aplay.as_mut() {
-                if a.stdin.as_mut().map(|s| s.write_all(&bytes).is_err()).unwrap_or(true) {
-                    ev(Ev::Error("Audio output closed (is the sound card busy?)".into()));
-                    finished = false;
-                    break;
+            let gain = volume * volume;
+            let write_ok = match aplay.as_mut() {
+                Some(AudioOut::Alsa(a)) => {
+                    let mut bytes = Vec::with_capacity(b.samples().len() * 2);
+                    for s in b.samples() {
+                        bytes.extend_from_slice(&(((*s as f32) * gain) as i16).to_le_bytes());
+                    }
+                    a.stdin.as_mut().map(|s| s.write_all(&bytes).is_ok()).unwrap_or(false)
                 }
+                Some(AudioOut::Bt { file, out_rate }) => {
+                    let bytes = to_bt_stereo_pcm(b.samples(), ch, cur_rate, *out_rate, gain);
+                    file.write_all(&bytes).is_ok()
+                }
+                None => false,
+            };
+            if !write_ok {
+                ev(Ev::Error("Audio output closed (is the sound card busy?)".into()));
+                finished = false;
+                break;
             }
             if let Some(tb) = tb {
                 let t = tb.calc_time(pkt.ts());
@@ -247,7 +310,7 @@ fn player(rx: Receiver<Cmd>, ev: impl Fn(Ev) + Send + 'static) {
                 last_report = Instant::now();
             }
         }
-        if let Some(mut a) = aplay.take() {
+        if let Some(AudioOut::Alsa(mut a)) = aplay.take() {
             if finished {
                 drop(a.stdin.take());
                 let _ = a.wait();

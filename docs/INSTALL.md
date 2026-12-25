@@ -82,7 +82,7 @@ network={
 (`cargo build --release` on your computer; the link step runs on the tablet over adb).
 
 **Bluetooth address (optional):** each tablet has its own. From Android or TWRP,
-`/system/bin/btnvtool -p` prints the board address; write it as `AA:BB:CC:DD:EE:FF` into
+`/system/bin/btnvtool -p` prints the board address to stderr (dot-separated); convert `.` to `:` and write it as `AA:BB:CC:DD:EE:FF` into
 `/data/alpine/root/bt/bdaddr`.
 
 ## 5. Build and boot the image

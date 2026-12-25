@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 use tkit::sys::{self, background, human_bytes, read, read_int, sysfs};
 
+mod bt;
 mod wifi;
 use tkit::time as timefmt;
 
@@ -260,6 +261,65 @@ fn wifi_connect(ui: &AppWindow, ssid: String, pass: Option<String>) {
     );
 }
 
+// ---------------------------------------------------------------- bluetooth glue
+fn to_bt_dev(d: bt::Dev) -> BtDev {
+    BtDev {
+        addr: d.addr.into(),
+        name: d.name.into(),
+        kind: d.kind.into(),
+        paired: d.paired,
+        connected: d.connected,
+        subtitle: d.subtitle.into(),
+    }
+}
+
+fn bt_refresh(ui: &AppWindow, scan: bool) {
+    if !bt::present() {
+        ui.set_bt_present(false);
+        return;
+    }
+    ui.set_bt_present(true);
+    if scan {
+        ui.set_bt_busy(true);
+    }
+    let w = ui.as_weak();
+    background(
+        move || {
+            let st = bt::status();
+            let paired = bt::paired(&st);
+            let addrs: Vec<String> = paired.iter().map(|d| d.addr.clone()).collect();
+            let found = if scan && st.powered { Some(bt::scan(6, &addrs)) } else { None };
+            (st, paired, found)
+        },
+        move |(st, paired, found)| {
+            let Some(ui) = w.upgrade() else { return };
+            ui.set_bt_present(st.present);
+            ui.set_bt_on(st.powered);
+            ui.set_bt_discoverable(st.discoverable);
+            ui.set_bt_status(st.note.into());
+            let conn_name = paired.iter().find(|d| d.connected).map(|d| d.name.clone()).unwrap_or_default();
+            ui.set_bt_connected_name(conn_name.into());
+            let paired_addrs: Vec<String> = paired.iter().map(|d| d.addr.clone()).collect();
+            ui.set_bt_paired(model(paired.into_iter().map(to_bt_dev).collect()));
+            if scan {
+                ui.set_bt_busy(false);
+            }
+            if let Some(res) = found {
+                match res {
+                    Ok(list) => ui.set_bt_found(model(list.into_iter().map(to_bt_dev).collect())),
+                    Err(e) => ui.set_bt_status(format!("Scan failed: {e}").into()),
+                }
+            } else if !st.powered {
+                ui.set_bt_found(model(vec![]));
+            } else {
+                // remove any newly paired devices from OTHER DEVICES
+                let rest: Vec<BtDev> = ui.get_bt_found().iter().filter(|d| !paired_addrs.iter().any(|a| a == d.addr.as_str())).collect();
+                ui.set_bt_found(model(rest));
+            }
+        },
+    );
+}
+
 fn main() {
     let t0 = std::time::Instant::now();
     tkit::init_sized("System Settings", "settings", 940, 620).expect("display");
@@ -284,11 +344,9 @@ fn main() {
     ui.set_tz(timefmt::current_tz_name().into());
     ui.set_tz_list(model(timefmt::tz_names().into_iter().map(SharedString::from).collect()));
     ui.set_update_status("TabletOS is up to date.".into());
-    // Bluetooth: detect a controller
-    let hci = std::fs::read_dir(sysfs("class/bluetooth")).map(|d| d.count() > 0).unwrap_or(false);
-    ui.set_bt_present(hci);
-    ui.set_bt_on(hci);
-    ui.set_bt_status(if hci { "Bluetooth controller detected (hci0). Pairing UI comes with the BlueZ stack." } else { "Bluetooth is not available yet on this device." }.into());
+    // Bluetooth: userspace BTstack daemon (/root/bt/btctl)
+    ui.set_bt_present(bt::present());
+    bt_refresh(&ui, false);
     battery(&ui);
     let mut start_page = std::env::args().nth(1).unwrap_or_else(|| "wifi".into());
     if start_page == "about" || start_page == "update" || start_page == "storage" {
@@ -308,6 +366,7 @@ fn main() {
         let Some(ui) = w.upgrade() else { return };
         match p.as_str() {
             "wifi" => wifi_refresh(&ui, ui.get_nets().row_count() == 0),
+            "bluetooth" => bt_refresh(&ui, ui.get_bt_found().row_count() == 0 && !ui.get_bt_busy()),
             "battery" => battery(&ui),
             "about" | "general" => about(&ui),
             _ => {}
@@ -385,6 +444,142 @@ fn main() {
             ui.set_net_detail_shown(true);
         }
     });
+    ui.on_bt_toggle({
+        let w = ui.as_weak();
+        move |on| {
+            let w = w.clone();
+            if let Some(ui) = w.upgrade() {
+                ui.set_bt_status(if on { "Turning Bluetooth on…" } else { "Turning Bluetooth off…" }.into());
+            }
+            background(move || bt::set_power(on), move |res| {
+                if let Some(ui) = w.upgrade() {
+                    if let Err(e) = res {
+                        toast(&ui, &e);
+                    }
+                    if !on {
+                        ui.set_bt_paired(model(vec![]));
+                        ui.set_bt_found(model(vec![]));
+                    }
+                    bt_refresh(&ui, on);
+                }
+            });
+        }
+    });
+    ui.on_bt_set_discoverable({
+        let w = ui.as_weak();
+        move |on| {
+            let w = w.clone();
+            background(move || bt::set_discoverable(on), move |res| {
+                if let Some(ui) = w.upgrade() {
+                    if let Err(e) = res {
+                        toast(&ui, &e);
+                    }
+                    bt_refresh(&ui, false);
+                }
+            });
+        }
+    });
+    ui.on_bt_scan({
+        let w = ui.as_weak();
+        move || {
+            if let Some(ui) = w.upgrade() {
+                if !ui.get_bt_busy() {
+                    bt_refresh(&ui, true);
+                }
+            }
+        }
+    });
+    ui.on_bt_tap({
+        let w = ui.as_weak();
+        move |d| {
+            let Some(ui) = w.upgrade() else { return };
+            if d.paired {
+                ui.set_bt_sheet_dev(d.clone());
+                ui.set_bt_sheet_info(model(vec![
+                    kv("Address", d.addr.clone()),
+                    kv("Type", d.kind.clone()),
+                    kv("Status", d.subtitle.clone()),
+                ]));
+                ui.set_bt_sheet_shown(true);
+            } else {
+                let addr = d.addr.to_string();
+                let kind = d.kind.to_string();
+                let name = d.name.to_string();
+                ui.set_bt_busy(true);
+                ui.set_bt_status(format!("Pairing with “{name}”…").into());
+                let w = w.clone();
+                background(move || bt::pair_and_connect(&addr, &kind), move |res| {
+                    if let Some(ui) = w.upgrade() {
+                        ui.set_bt_busy(false);
+                        match res {
+                            Ok(msg) => toast(&ui, &msg),
+                            Err(e) => {
+                                ui.set_bt_status(e.clone().into());
+                                toast(&ui, &e);
+                            }
+                        }
+                        bt_refresh(&ui, false);
+                    }
+                });
+            }
+        }
+    });
+    ui.on_bt_connect({
+        let w = ui.as_weak();
+        move |addr, mode| {
+            let Some(ui) = w.upgrade() else { return };
+            let addr_s = addr.to_string();
+            let mode_s = mode.to_string();
+            ui.set_bt_busy(true);
+            ui.set_bt_status("Connecting…".into());
+            let w = w.clone();
+            background(move || bt::connect(&addr_s, &mode_s), move |res| {
+                if let Some(ui) = w.upgrade() {
+                    ui.set_bt_busy(false);
+                    match res {
+                        Ok(msg) => toast(&ui, &msg),
+                        Err(e) => {
+                            ui.set_bt_status(e.clone().into());
+                            toast(&ui, &e);
+                        }
+                    }
+                    bt_refresh(&ui, false);
+                }
+            });
+        }
+    });
+    ui.on_bt_disconnect({
+        let w = ui.as_weak();
+        move |addr| {
+            let addr_s = addr.to_string();
+            let w = w.clone();
+            background(move || bt::disconnect(&addr_s), move |res| {
+                if let Some(ui) = w.upgrade() {
+                    match res {
+                        Ok(()) => toast(&ui, "Disconnected"),
+                        Err(e) => toast(&ui, &e),
+                    }
+                    bt_refresh(&ui, false);
+                }
+            });
+        }
+    });
+    ui.on_bt_forget({
+        let w = ui.as_weak();
+        move |addr| {
+            let addr_s = addr.to_string();
+            let w = w.clone();
+            background(move || bt::forget(&addr_s), move |res| {
+                if let Some(ui) = w.upgrade() {
+                    match res {
+                        Ok(()) => toast(&ui, "Device forgotten"),
+                        Err(e) => toast(&ui, &e),
+                    }
+                    bt_refresh(&ui, false);
+                }
+            });
+        }
+    });
     ui.on_set_brightness(move |v| {
         let (p, max) = backlight();
         let _ = std::fs::write(&p, format!("{}\n", ((v * max as f32).round() as i64).clamp(1, max)));
@@ -437,6 +632,23 @@ fn main() {
             }
             background(
                 || {
+                    if let Some(rate) = bt::a2dp_rate() {
+                        use std::io::Write;
+                        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(bt::A2DP_FIFO) {
+                            let n = (rate as f32 * 0.35) as usize;
+                            let mut buf = Vec::with_capacity(n * 4);
+                            for i in 0..n {
+                                let env = (i as f32 / (n as f32 * 0.08)).min(1.0) * ((n - i) as f32 / (n as f32 * 0.15)).min(1.0);
+                                let s = ((2.0 * std::f32::consts::PI * 880.0 * i as f32 / rate as f32).sin() * 14000.0 * env) as i16;
+                                let b = s.to_le_bytes();
+                                buf.extend_from_slice(&b);
+                                buf.extend_from_slice(&b);
+                            }
+                            if f.write_all(&buf).is_ok() {
+                                return (true, "Played over Bluetooth audio.".into());
+                            }
+                        }
+                    }
                     let path = "/tmp/settings-beep.wav";
                     let _ = std::fs::write(path, tkit::sys::beep_wav(880.0, 0.35));
                     let r = sys::run(&["aplay", "-q", "-D", "plughw:0,0", path]);
@@ -444,7 +656,7 @@ fn main() {
                 },
                 move |(ok, out)| {
                     if let Some(ui) = w.upgrade() {
-                        ui.set_sound_status(if ok { "".into() } else { format!("Playback failed: {}", out.lines().last().unwrap_or("")).into() });
+                        ui.set_sound_status(if ok { out.into() } else { format!("Playback failed: {}", out.lines().last().unwrap_or("")).into() });
                     }
                 },
             );
@@ -545,6 +757,7 @@ fn main() {
                 match ui.get_page().as_str() {
                     "battery" => battery(&ui),
                     "wifi" => wifi_refresh(&ui, false),
+                    "bluetooth" if !ui.get_bt_busy() => bt_refresh(&ui, false),
                     _ => {}
                 }
             }
