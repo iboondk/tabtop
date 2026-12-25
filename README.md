@@ -173,7 +173,8 @@ Deeper write-ups: [How it works](docs/HOW-IT-WORKS.md) · [Performance profile](
 | Device | Track 1 debloat | Track 2 Linux desktop |
 |---|---|---|
 | **Lenovo Yoga Tab 3 10 (YT3-X50M)**, Snapdragon 212 | 🧪 | ✅ runs from RAM via `fastboot boot` · [device notes](devices/lenovo-yt3-x50m/) |
-| Lenovo Yoga Tab 3 10 (YT3-X50F/L), Yoga Tab 3 8 (YT3-850F/L/M), same chip family | 🧪 | 🧪 should be close: same SoC, untested |
+| **Lenovo Yoga Tab 3 10 Wi-Fi (YT3-X50F)**, Snapdragon 212 (1 GB) | 🧪 | ✅ works (standalone `boot` flash verified, ~75 MB idle RAM) · [device notes](devices/lenovo-yt3-x50f/) |
+| Lenovo Yoga Tab 3 10 (YT3-X50L), Yoga Tab 3 8 (YT3-850F/L/M), same chip family | 🧪 | 🧪 should be close: same SoC, untested |
 | **Any Android tablet with USB debugging** | 🧪 | ❌ needs a port: [PORTING.md](docs/PORTING.md) |
 
 ✅ works on a real device · 🧪 expected to work, not yet confirmed: the Track 1 scripts are new, so the first
