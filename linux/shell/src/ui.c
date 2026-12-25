@@ -328,6 +328,7 @@ static void menu_open_bar(int item) {
     menu_add(MI_NORMAL, "About This Tablet", "", "exec:/opt/apps/settings/run about");
     menu_add(MI_SEP, 0, 0, 0);
     menu_add(MI_NORMAL, "System Settings…", "", "exec:/opt/apps/settings/run");
+    menu_add(MI_TOGGLE, "Auto-Hide Dock", "", "toggle:dock_autohide"); menu.it[menu.n - 1].on = dock_autohide;
     menu_add(MI_NORMAL, "Launchpad", "F4", "shell:launchpad");
     menu_add(MI_SEP, 0, 0, 0);
     menu_add(MI_NORMAL, "Force Quit…", "", "exec:/opt/apps/activity/run");
@@ -434,8 +435,54 @@ static int trash_full;
 static double dock_press_t; static int dock_long_fired;
 static Layer L_dock_label;
 static float dock_mag_k; static double dock_mag_t; static int dock_mag_dir; /* magnification fade */
+static int dock_peek; static double dock_peek_until;
+static float dock_vis_k = 1.f; static double dock_vis_t; static int dock_in_strip = -1;
 static int dock_hidden_fs(void) { return fullscreen_front(); }
 static int dock_top(void) { return SH - DOCK_BOTTOM - DOCK_H; }
+static int dock_has_visible_win(void) {
+  for (int i = 0; i < nclients; i++) {
+    Client *c = clients[i];
+    if (c->frame && !c->minimized && !c->hidden_by_app) return 1;
+  }
+  return 0;
+}
+static int dock_want_visible(void) {
+  if (dock_hidden_fs()) return 0;
+  if (!dock_autohide) return 1;
+  if (dock_peek || dock_press >= 0 || (menu.open && !menu.from_bar) || mc_is_active()) return 1;
+  return !dock_has_visible_win();
+}
+static void dock_update_input(void) {
+  if (!dock_in || !dock_rect.w) return;
+  int strip = dock_autohide && dock_vis_k < 0.5f && !dock_want_visible();
+  if (strip) XMoveResizeWindow(dpy, dock_in, dock_rect.x, SH - 10, dock_rect.w, 10);
+  else XMoveResizeWindow(dpy, dock_in, dock_rect.x, dock_rect.y - 6, dock_rect.w, DOCK_H + 6 + DOCK_BOTTOM);
+  dock_in_strip = strip;
+}
+static void dock_reveal(int from_touch) {
+  if (!dock_autohide || dock_hidden_fs()) return;
+  dock_peek = 1;
+  dock_peek_until = from_touch ? now_ms() + 5000.0 : 0;
+  dock_vis_t = now_ms();
+  dock_update_input();
+  anim_kick();
+}
+static void dock_label(int i);
+static void dock_hide_peek(void) {
+  if (!dock_peek) return;
+  dock_peek = 0; dock_peek_until = 0; dock_vis_t = now_ms();
+  dock_px = -1; dock_hover = -1; dock_label(-1);
+  anim_kick();
+}
+static void set_dock_autohide(int on) {
+  dock_autohide = on ? 1 : 0;
+  write_str(UI "/state/dock_autohide", dock_autohide ? "1\n" : "0\n");
+  dock_peek = 0; dock_peek_until = 0; dock_vis_t = now_ms();
+  workarea_update();
+  dock_update_input();
+  dock_damage();
+  anim_kick();
+}
 
 static void load_builtin_pic(Pic *p, const char *name, int S) {
   char path[200]; snprintf(path, sizeof path, MS "/assets/icons/%s.png", name);
@@ -509,9 +556,10 @@ static void dock_relayout(void) {
   dock_rect = (Rect){(SW - w) / 2, dock_top(), w, DOCK_H};
   dock_full = (Rect){dock_rect.x - 140, dock_top() - (DOCK_IC_MAX - DOCK_IC) - 40 - 34, dock_rect.w + 280, DOCK_H + (DOCK_IC_MAX - DOCK_IC) + 40 + 34 + DOCK_BOTTOM};
   dock_full.x = maxi(dock_full.x, 0); dock_full.w = mini(dock_full.w, SW - dock_full.x);
-  if (dock_in) XMoveResizeWindow(dpy, dock_in, dock_rect.x, dock_rect.y - 6, dock_rect.w, DOCK_H + 6 + DOCK_BOTTOM);
+  dock_update_input();
   dock_cache_build();
   damage_rect(old.x, old.y, old.w, old.h); dock_damage();
+  if (dock_autohide) anim_kick();
   (void)old_n;
 }
 static void dock_damage(void) { damage_rect(dock_full.x, dock_full.y, dock_full.w, dock_full.h); }
@@ -585,14 +633,15 @@ static float bounce_off(int app, double now) {
 }
 static int dock_bouncing(void) { for (int i = 0; i < ndock; i++) if (dock[i].kind == DK_APP && apps[dock[i].app].bounce_t0) return 1; return 0; }
 static void dock_paint(void) {
-  if (dock_hidden_fs() || !ndock) return;
+  if (dock_hidden_fs() || !ndock || dock_vis_k <= 0.001f) return;
+  int yoff = dock_vis_k >= 0.999f ? 0 : (int)((1.0f - ease_out(dock_vis_k)) * (DOCK_H + DOCK_BOTTOM + 8));
   if (dock_cache_ok && dock_mag_k <= 0 && dock_press < 0 && !dock_bouncing()) {
-    XRenderComposite(dpy, PictOpOver, dock_cache.pic, None, back_pic, 0, 0, 0, 0, dock_rect.x, dock_rect.y, dock_rect.w, DOCK_H);
-    if (L_dock_label.vis) layer_paint(&L_dock_label);
+    XRenderComposite(dpy, PictOpOver, dock_cache.pic, None, back_pic, 0, 0, 0, 0, dock_rect.x, dock_rect.y + yoff, dock_rect.w, DOCK_H);
+    if (L_dock_label.vis && yoff == 0) layer_paint(&L_dock_label);
     return;
   }
   float xs[40], sz[40]; float total = dock_layout_live(xs, sz);
-  int H = DOCK_H, y = dock_top(), x = (int)((SW - total) / 2.f) - DOCK_PAD, w = (int)total + 2 * DOCK_PAD;
+  int H = DOCK_H, y = dock_top() + yoff, x = (int)((SW - total) / 2.f) - DOCK_PAD, w = (int)total + 2 * DOCK_PAD;
   int CW_ = dock_cap_l.w;
   /* glass: blurred wallpaper through the rounded mask, then tint + rim */
   XRenderComposite(dpy, PictOpOver, wall_blur.pic, dock_mask_l.pic, back_pic, x, y, 0, 0, x, y, CW_, H);
@@ -674,6 +723,8 @@ static void dock_context(int i) {
   } else if (d->kind == DK_TRASH) { menu_add(MI_NORMAL, "Open", 0, "exec:/opt/apps/files/run /root/.Trash"); menu_add(MI_NORMAL, "Empty Trash", 0, "shell:emptytrash"); }
   else if (d->kind == DK_DOWNLOADS) menu_add(MI_NORMAL, "Open in Finder", 0, "exec:/opt/apps/files/run /root/Downloads");
   else return;
+  menu_add(MI_SEP, 0, 0, 0);
+  menu_add(MI_NORMAL, dock_autohide ? "Turn Hiding Off" : "Turn Hiding On", 0, "shell:dock_autohide");
   float xs[40], sz[40]; dock_layout_live(xs, sz);
   menu_layout(0, 0);
   menu_open_at((int)(xs[i] + sz[i] / 2) - menu.w / 2, dock_top() - 10 - menu.h);

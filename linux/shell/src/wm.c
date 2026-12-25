@@ -51,7 +51,7 @@ static void update_client_list(void) {
 static int dock_top(void);
 static int menubar_visible(void);
 static void workarea_update(void) {
-  int top = MB_H, bot = dock_top() - 4;
+  int top = MB_H, bot = dock_autohide ? SH : dock_top() - 4;
   for (int i = 0; i < nclients; i++) { Client *c = clients[i]; if (c->type == T_DOCK && !c->minimized) { if (c->strut[2] > top) top = c->strut[2]; if (SH - c->strut[3] < bot) bot = SH - c->strut[3]; } }
   workarea.x = 0; workarea.y = top; workarea.w = SW; workarea.h = maxi(bot - top, 200);
   long d[4] = {workarea.x, workarea.y, workarea.w, workarea.h};

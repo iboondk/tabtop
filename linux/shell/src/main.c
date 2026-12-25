@@ -31,7 +31,7 @@ static double next_frame_time(double now) {
 /* ------------------------------------------------------------------ hardware keys, gestures (evdev, read alongside X) */
 static int ev_touch = -1, ev_keys = -1, ev_pon = -1, ev_hall = -1;
 static int t_xmax = 799, t_ymax = 1279;
-static struct { int slot, id[10], x[10], y[10]; int count, maxcount; float sx, sy, cx, cy; int fired; } tg;
+static struct { int slot, id[10], x[10], y[10]; int count, maxcount; float sx, sy, cx, cy; int fired; int edge; float esy; } tg;
 static int asleep;
 /* find event devices by name in /proc/bus/input/devices: opening every node would power up sensors (2 s) */
 static int open_ev(const char *want) {
@@ -81,6 +81,13 @@ static void touch_read(void) {
         int c = 0; float sx = 0, sy = 0;
         for (int s = 0; s < 10; s++) if (tg.id[s] >= 0) { c++; sx += (float)tg.y[s] / t_ymax * SW; sy += (1 - (float)tg.x[s] / t_xmax) * SH; }
         if (c) { sx /= c; sy /= c; }
+        /* 1-finger swipe up from bottom edge reveals auto-hidden dock */
+        if (c == 1 && tg.count == 0) {
+          tg.edge = (dock_autohide && !dock_want_visible() && !asleep && !lk.on && !osk.on && !overlay_open() && sy >= SH - 36);
+          tg.esy = sy;
+        } else if (c == 1 && tg.edge && tg.esy - sy > 28) {
+          tg.edge = 0; dock_reveal(1);
+        } else if (c != 1) tg.edge = 0;
         if (c >= 3 && tg.count < 3) { tg.sx = sx; tg.sy = sy; tg.fired = 0; }
         if (c >= 3 && !tg.fired) {
           float dx = sx - tg.sx, dy = sy - tg.sy;
@@ -128,7 +135,7 @@ void sleep_display(int on) {
 /* ------------------------------------------------------------------ keys */
 typedef struct { KeySym ks; unsigned mods; int sync; } Grab;
 static const Grab grabs[] = {
-  {XK_space, ControlMask, 0}, {XK_Tab, ControlMask, 0}, {XK_Tab, ControlMask | ShiftMask, 0}, {XK_Tab, Mod1Mask, 0}, {XK_Tab, Mod1Mask | ShiftMask, 0},
+  {XK_space, ControlMask, 0}, {XK_space, Mod4Mask, 0}, {XK_Tab, ControlMask, 0}, {XK_Tab, ControlMask | ShiftMask, 0}, {XK_Tab, Mod1Mask, 0}, {XK_Tab, Mod1Mask | ShiftMask, 0},
   {XK_q, ControlMask, 1}, {XK_w, ControlMask, 1}, {XK_m, ControlMask, 1}, {XK_h, ControlMask, 1},
   {XK_3, ControlMask | ShiftMask, 0}, {XK_4, ControlMask | ShiftMask, 0}, {XK_Up, ControlMask, 0}, {XK_F3, 0, 0}, {XK_F4, 0, 0}, {XK_F11, 0, 0},
   {XK_q, ControlMask | Mod1Mask, 0}, {XF86XK_AudioRaiseVolume, 0, 0}, {XF86XK_AudioLowerVolume, 0, 0}, {XF86XK_MonBrightnessUp, 0, 0}, {XF86XK_MonBrightnessDown, 0, 0},
@@ -157,7 +164,7 @@ static void on_key(XKeyEvent *e) {
     return;
   }
   /* global shortcuts */
-  if ((st & ControlMask) && base == XK_space) { if (spot.open) { spot_close(); osk_show(0); } else spot_open(0); return; }
+  if (((st & ControlMask) || (e->state & Mod4Mask)) && base == XK_space) { if (spot.open) { spot_close(); osk_show(0); } else spot_open(0); return; }
   if (((st & ControlMask) || (st & Mod1Mask)) && base == XK_Tab) { sw_open(st & ShiftMask ? -1 : 1); return; }
   if ((st & ControlMask) && (st & ShiftMask) && base == XK_3) { take_screenshot(0); return; }
   if ((st & ControlMask) && (st & ShiftMask) && base == XK_4) { take_screenshot(1); return; }
@@ -212,13 +219,20 @@ static void bar_press(int x, int y) {
 }
 static void dock_motion(int x, int y, int pressed) {
   if (dock_hidden_fs()) return;
+  if (dock_autohide && !dock_want_visible()) { dock_reveal(0); return; }
+  if (dock_vis_k < 0.8f) return;
+  if (dock_peek && dock_peek_until > 0) dock_peek_until = now_ms() + 5000.0;
   dock_px = x; dock_mag_t = now_ms(); anim_kick();
   int h = dock_hit(x, y);
   if (pressed) { if (dock_press >= 0 && h != dock_press) { dock_press = -1; dock_damage(); } }
   if (h != dock_hover) { dock_hover = h; if (!pressed) dock_label(h); }
 }
-static void dock_leave(void) { dock_px = -1; dock_hover = -1; dock_label(-1); dock_mag_t = now_ms(); anim_kick(); }
+static void dock_leave(void) {
+  dock_px = -1; dock_hover = -1; dock_label(-1); dock_mag_t = now_ms(); anim_kick();
+  if (dock_autohide && dock_peek && dock_peek_until == 0) dock_hide_peek();
+}
 static void dock_press_ev(int x, int y, int button) {
+  if (dock_autohide && dock_vis_k < 0.8f) { dock_reveal(1); return; }
   int h = dock_hit(x, y); if (h < 0) return;
   close_overlays();
   if (button == 3) { dock_context(h); return; }
@@ -226,7 +240,10 @@ static void dock_press_ev(int x, int y, int button) {
 }
 static void dock_release_ev(int x, int y) {
   int h = dock_hit(x, y), p = dock_press; dock_press = -1; dock_damage();
-  if (!dock_long_fired && p >= 0 && h == p) dock_activate(h);
+  if (!dock_long_fired && p >= 0 && h == p) {
+    dock_activate(h);
+    if (dock_autohide) dock_hide_peek();
+  }
   dock_long_fired = 0;
   dock_px = -1; dock_hover = -1; dock_mag_t = now_ms(); anim_kick(); /* touch: no hover afterwards */
 }
@@ -388,9 +405,9 @@ static void handle_event(XEvent *ev) {
       if (w == notif_in) { notif_until = now_ms(); anim_kick(); break; }
       if (w == osk_in) { osk_press(e->x_root, e->y_root); break; }
       Client *c = client_of(w);
-      if (c && c->frame == w) { if (overlay_open()) close_overlays(); frame_press(c, e); break; }
-      if (c && c->win == w) { /* click-to-focus passive grab */ activate(c); XAllowEvents(dpy, ReplayPointer, e->time); break; }
-      if (w == root) { close_overlays(); focus(0); }
+      if (c && c->frame == w) { if (dock_peek) dock_hide_peek(); if (overlay_open()) close_overlays(); frame_press(c, e); break; }
+      if (c && c->win == w) { /* click-to-focus passive grab */ if (dock_peek) dock_hide_peek(); activate(c); XAllowEvents(dpy, ReplayPointer, e->time); break; }
+      if (w == root) { if (dock_peek) dock_hide_peek(); close_overlays(); focus(0); }
       break; }
     case ButtonRelease: {
       XButtonEvent *e = &ev->xbutton; Window w = e->window;
@@ -443,6 +460,7 @@ static void handle_cmd(char *l) {
   else if (!strcmp(l, "screenshot")) take_screenshot(arg && !strcmp(arg, "window"));
   else if (!strcmp(l, "dark")) set_dark(1);
   else if (!strcmp(l, "light")) set_dark(0);
+  else if (!strcmp(l, "dock_autohide")) set_dock_autohide(arg ? (!strcmp(arg, "on") || !strcmp(arg, "1") ? 1 : !strcmp(arg, "off") || !strcmp(arg, "0") ? 0 : !dock_autohide) : !dock_autohide);
   else if (!strcmp(l, "sleep")) sleep_display(1);
   else if (!strcmp(l, "wake")) sleep_display(0);
   else if (!strcmp(l, "action") && arg) run_action(arg);
@@ -527,7 +545,7 @@ int main(int argc, char **argv) {
   if (!avis) { fprintf(stderr, "mshell: no 32-bit visual\n"); return 1; }
   { Pixmap p16 = XCreatePixmap(dpy, root, 1, 1, depth), p32 = XCreatePixmap(dpy, root, 1, 1, 32); gc16 = XCreateGC(dpy, p16, 0, 0); gc32 = XCreateGC(dpy, p32, 0, 0); XFreePixmap(dpy, p16); XFreePixmap(dpy, p32); }
   imlib_set_cache_size(0); imlib_set_font_cache_size(0);
-  { char a[16]; read_str(UI "/state/appearance", a, sizeof a); dark = !strcmp(a, "dark"); clock24 = read_int(UI "/state/clock24", 0); }
+  { char a[16]; read_str(UI "/state/appearance", a, sizeof a); dark = !strcmp(a, "dark"); clock24 = read_int(UI "/state/clock24", 0); dock_autohide = read_int(UI "/state/dock_autohide", 0); }
 #define PH(x) do { double _t = now_ms(); x; LOG("  init %-16s %6.1f ms\n", #x, now_ms() - _t); } while (0)
   PH(sys_poll(1));
   PH(load_apps());
@@ -537,6 +555,7 @@ int main(int argc, char **argv) {
   PH(shell_init());
   PH(workarea_update());
   PH(wm_adopt_existing());
+  dock_vis_k = dock_want_visible() ? 1.f : 0.f; dock_update_input();
   PH(keys_grab());
   PH(evdev_open());
   PH(sn_open());
@@ -554,6 +573,7 @@ int main(int argc, char **argv) {
     while (XPending(dpy)) { XEvent e; XNextEvent(dpy, &e); handle_event(&e); }
     double now = now_ms();
     dock_check_long();
+    if (dock_peek && dock_peek_until > 0 && now >= dock_peek_until && dock_press < 0 && !(menu.open && !menu.from_bar)) dock_hide_peek();
     int animating = anim_count > 0 || anim_wanted;
     if (animating && now >= next_frame) {
       anim_wanted = 0;
@@ -595,6 +615,7 @@ int main(int argc, char **argv) {
     else {
       double nm = (60 - time(0) % 60) * 1000.0; double tt = fmin(nm, next_poll - now);
       if (dock_press >= 0) tt = fmin(tt, 50); if (vol_pending >= 0) tt = fmin(tt, 130);
+      if (dock_peek && dock_peek_until > 0) tt = fmin(tt, fmax(50, dock_peek_until - now));
       timeout = (int)fmax(1, tt);
     }
     if (poll(pf, np, timeout) > 0) {
