@@ -335,7 +335,7 @@ static void unmanage(Client *c, int destroyed) {
     if (c->frame) { XReparentWindow(dpy, c->win, root, c->x, c->y); XRemoveFromSaveSet(dpy, c->win); }
     set_wm_state(c, WithdrawnState);
   }
-  if (c->frame) { if (c->cw) { CW *w = c->cw; w->c = 0; c->cw = 0; } XDestroyWindow(dpy, c->frame); }
+  if (c->frame) { if (c->cw) { CW *w = c->cw; damage_cw(w); w->c = 0; c->cw = 0; } XDestroyWindow(dpy, c->frame); }
   if (focused == c) { focused = 0; focus_top(); }
   LOG("unmanage %lx\n", c->win);
   int was_dock = c->type == T_DOCK;
@@ -354,6 +354,7 @@ static void client_close(Client *c) {
 static void client_minimize(Client *c) {
   if (!c || c->minimized || !c->frame) return;
   CW *w = c->cw;
+  if (w) damage_cw(w);
   Rect from = vis_rect(c), to = dock_icon_rect_for_app(c->app);
   c->minimized = 1;
   if (w) { cw_picture(w); w->has_content = w->has_content || w->pic; }

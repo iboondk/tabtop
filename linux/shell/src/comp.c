@@ -38,6 +38,7 @@ struct CW {
   Client *c;
   XserverRegion body, clip;
   int body_valid;
+  Rect last_ext;           /* last painted content + shadow extent (so close/focus/unmap always erases shadow) */
   /* animation */
   int anim; double a_t0, a_dur; Rect a_from, a_to; float a_al0, a_al1; int a_unmap_after; Rect a_last;
 };
@@ -149,9 +150,10 @@ static void cw_add(Window id, int top) {
   if (top) stack[nstack++] = w;
   else { memmove(stack + 1, stack, nstack * sizeof(CW *)); stack[0] = w; nstack++; }
 }
+static void damage_cw(CW *w);
 static void cw_remove(CW *w) {
   int i = cw_index(w); if (i < 0) return;
-  if (w->mapped) { Rect e = cw_extent(w); damage_rect(e.x, e.y, e.w, e.h); }
+  if (w->mapped || w->last_ext.w > 0) damage_cw(w);
   memmove(stack + i, stack + i + 1, (nstack - i - 1) * sizeof(CW *)); nstack--;
   if (w->dmg) XDamageDestroy(dpy, w->dmg);
   cw_free_pic(w); cw_free_old(w); cw_body_invalidate(w);
@@ -186,7 +188,10 @@ static void damage_rect(int x, int y, int w, int h) {
   XserverRegion t = XFixesCreateRegion(dpy, &r, 1); damage_region(t); XFixesDestroyRegion(dpy, t);
 }
 static void damage_all(void) { damage_rect(0, 0, SW, SH); }
-static void damage_cw(CW *w) { Rect e = cw_extent(w); damage_rect(e.x, e.y, e.w, e.h); }
+static void damage_cw(CW *w) {
+  Rect e = cw_extent(w); damage_rect(e.x, e.y, e.w, e.h);
+  if (w->last_ext.w > 0 && w->last_ext.h > 0) damage_rect(w->last_ext.x, w->last_ext.y, w->last_ext.w, w->last_ext.h);
+}
 
 static void on_damage(XDamageNotifyEvent *e) {
   CW *w = cw_find(e->drawable); if (!w) return;
@@ -319,6 +324,7 @@ static void paint(void) {
         if (!w->argb) XFixesSubtractRegion(dpy, tmp, w->clip, cw_body(w)); else XFixesCopyRegion(dpy, tmp, w->clip);
         XFixesSetPictureClipRegion(dpy, back_pic, 0, 0, tmp);
         paint_shadow(w, v, back_pic);
+        w->last_ext = cw_extent(w);
         if (p && w->argb) XRenderComposite(dpy, PictOpOver, p, None, back_pic, off, off, 0, 0, v.x, v.y, v.w, v.h);
         else if (p && cw_rounded(w) && v.w > 2 * WIN_R && v.h > 2 * WIN_R) {
           int R = WIN_R;
