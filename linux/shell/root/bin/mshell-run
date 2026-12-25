@@ -11,8 +11,14 @@ if [ -f /opt/pixbuf-compat/loaders.cache ]; then
   export LD_LIBRARY_PATH=/opt/pixbuf-compat/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
   export GDK_PIXBUF_MODULE_FILE=/opt/pixbuf-compat/loaders.cache
 fi
-# single instance
-if [ -f /tmp/mshell-run.pid ] && kill -0 $(cat /tmp/mshell-run.pid) 2>/dev/null; then echo "mshell-run already running"; exit 0; fi
+# single instance (verify PID is not self and is actually mshell-run; /tmp persists across reboots)
+if [ -f /tmp/mshell-run.pid ]; then
+  oldpid=$(cat /tmp/mshell-run.pid 2>/dev/null)
+  if [ -n "$oldpid" ] && [ "$oldpid" != "$$" ] && kill -0 "$oldpid" 2>/dev/null && grep -q mshell-run "/proc/$oldpid/cmdline" 2>/dev/null; then
+    echo "mshell-run already running"; exit 0
+  fi
+  rm -f /tmp/mshell-run.pid
+fi
 echo $$ > /tmp/mshell-run.pid
 rm -f /tmp/mshell.stop
 fails=0
