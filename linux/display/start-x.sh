@@ -13,10 +13,26 @@
 #  - no fixed sleeps: wait for the X server to answer instead.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export HOME=/root XDG_RUNTIME_DIR=/tmp/xdg FRAMEBUFFER=/dev/graphics/fb0
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 export GDK_GL=disable
-mkdir -p /tmp/xdg /var/log /tmp/.X11-unix /dev/pts
+mkdir -p /tmp/xdg /var/log /tmp/.X11-unix /dev/pts /dev/shm /sys
 chmod 700 /tmp/xdg
+chmod 1777 /dev/shm
 mountpoint -q /dev/pts || mount -t devpts devpts /dev/pts
+mountpoint -q /dev/shm || mount -t tmpfs -o mode=1777,size=128m tmpfs /dev/shm
+mountpoint -q /sys || mount -t sysfs sysfs /sys
+# Xorg 1.21.1.26 libfbdevhw requires /sys/class/graphics/fb0/device/subsystem (missing on virtual MDP3 fb0)
+if [ ! -L /sys/class/graphics/fb0/device/subsystem ]; then
+  mkdir -p /tmp/fb-sys/fb0/device
+  ln -sf ../../../../bus/platform /tmp/fb-sys/fb0/device/subsystem
+  for f in pan blank name modes bits_per_pixel virtual_size; do
+    ln -sf /proc/1/root/sys/devices/virtual/graphics/fb0/$f /tmp/fb-sys/fb0/$f
+  done
+  mountpoint -q /sys/class/graphics || mount -o bind /tmp/fb-sys /sys/class/graphics
+fi
+[ -f /etc/hosts ] || echo "127.0.0.1 localhost" > /etc/hosts
+mkdir -p /run/udev/data
+[ -f /run/udev/data/c13:64 ] || udevadm test /sys/class/input/event0 >/dev/null 2>&1 || true
 # (busybox pidof+kill: procps pkill was seen failing to signal the server)
 for n in Xorg openbox tint2 st; do p=$(pidof $n) && kill $p; done
 i=0; while [ $i -lt 30 ] && pidof Xorg >/dev/null; do usleep 100000; i=$((i+1)); done
@@ -42,6 +58,7 @@ fi
 echo $DMODE > /tmp/display-mode.active
 xsetroot -solid '#1d3557'
 xinput set-prop touch 'Coordinate Transformation Matrix' 0 1 0 -1 0 1 0 0 1
+setxkbmap -rules evdev -model pc105 -layout us >/dev/null 2>&1 || true
 # Desktop shell: /etc/shell-mode = mshell (default: macOS-style window manager + compositor + shell in one
 # process, started by ui-start.sh) or tshell (previous iPad-style shell on openbox).
 SMODE=$(cat /etc/shell-mode 2>/dev/null); [ "$SMODE" = tshell ] || SMODE=mshell
