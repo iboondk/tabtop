@@ -45,7 +45,7 @@ if [ -d "$L/bluetooth/btstack/src" ]; then
   for d in src platform/posix platform/embedded 3rd-party/bluedroid 3rd-party/micro-ecc 3rd-party/yxml 3rd-party/md5; do
     sh_ "mkdir -p $R/root/btstack/$d"; push "$L/bluetooth/btstack/$d/." $R/root/btstack/$d/
   done
-  ch 'cd /root/bt && BTSTACK_ROOT=/root/btstack sh build.sh && gcc -O2 -o btctl-client btctl-client.c && chmod +x btctl bt-boot.sh'
+  ch 'cd /root/bt && BTSTACK_ROOT=/root/btstack sh build.sh && gcc -O2 -o btctl-client btctl-client.c && gcc -O2 -o bthid-x11 bthid-x11.c -lX11 -lXtst && chmod +x btctl bt-boot.sh'
 else echo "   skipped: linux/bluetooth/btstack not cloned"; fi
 
 echo

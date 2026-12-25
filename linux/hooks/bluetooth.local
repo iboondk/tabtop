@@ -5,7 +5,7 @@ case "$1" in
   get)
     if $B status 2>/dev/null | grep -q "^power on"; then echo 1; else echo 0; fi ;;
   on)
-    pidof btd >/dev/null || { sh /root/bt/bt-boot.sh >/dev/null 2>&1 & sleep 2; }
+    pidof btd >/dev/null || $B start >/dev/null 2>&1
     $B power on >/dev/null 2>&1 ;;
   off)
     $B power off >/dev/null 2>&1 ;;
