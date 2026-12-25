@@ -51,7 +51,7 @@ static void update_client_list(void) {
 static int dock_top(void);
 static int menubar_visible(void);
 static void workarea_update(void) {
-  int top = MB_H, bot = dock_top() - 4;
+  int top = MB_H, bot = dock_autohide ? SH : dock_top() - 4;
   for (int i = 0; i < nclients; i++) { Client *c = clients[i]; if (c->type == T_DOCK && !c->minimized) { if (c->strut[2] > top) top = c->strut[2]; if (SH - c->strut[3] < bot) bot = SH - c->strut[3]; } }
   workarea.x = 0; workarea.y = top; workarea.w = SW; workarea.h = maxi(bot - top, 200);
   long d[4] = {workarea.x, workarea.y, workarea.w, workarea.h};
@@ -335,7 +335,7 @@ static void unmanage(Client *c, int destroyed) {
     if (c->frame) { XReparentWindow(dpy, c->win, root, c->x, c->y); XRemoveFromSaveSet(dpy, c->win); }
     set_wm_state(c, WithdrawnState);
   }
-  if (c->frame) { if (c->cw) { CW *w = c->cw; w->c = 0; c->cw = 0; } XDestroyWindow(dpy, c->frame); }
+  if (c->frame) { if (c->cw) { CW *w = c->cw; damage_cw(w); w->c = 0; c->cw = 0; } XDestroyWindow(dpy, c->frame); }
   if (focused == c) { focused = 0; focus_top(); }
   LOG("unmanage %lx\n", c->win);
   int was_dock = c->type == T_DOCK;
@@ -354,6 +354,7 @@ static void client_close(Client *c) {
 static void client_minimize(Client *c) {
   if (!c || c->minimized || !c->frame) return;
   CW *w = c->cw;
+  if (w) damage_cw(w);
   Rect from = vis_rect(c), to = dock_icon_rect_for_app(c->app);
   c->minimized = 1;
   if (w) { cw_picture(w); w->has_content = w->has_content || w->pic; }

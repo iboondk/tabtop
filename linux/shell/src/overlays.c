@@ -820,7 +820,10 @@ static void run_action(const char *a) {
   }
   else if (!strncmp(a, "win:", 4)) { Window w = (Window)strtoul(a + 4, 0, 16); Client *c = client_of(w); if (c) activate(c); }
   else if (!strncmp(a, "toggle:", 7)) {
-    char nm[32]; int on = 0; if (sscanf(a + 7, "%31[^:]:%d", nm, &on) == 2) { hook_toggle(nm, on); if (!strcmp(nm, "wifi")) wifi_up = on; if (!strcmp(nm, "bluetooth")) bt_on = on; menubar_render(); }
+    char nm[32]; int on = 0; if (sscanf(a + 7, "%31[^:]:%d", nm, &on) == 2) {
+      if (!strcmp(nm, "dock_autohide")) { set_dock_autohide(on); return; }
+      hook_toggle(nm, on); if (!strcmp(nm, "wifi")) wifi_up = on; if (!strcmp(nm, "bluetooth")) bt_on = on; menubar_render();
+    }
   }
   else if (!strncmp(a, "dock:", 5)) {
     int ai = menu.ctx_app; if (ai < 0) return;
@@ -854,6 +857,7 @@ static void run_action(const char *a) {
     else if (!strcmp(s, "newfolder")) { mkdir("/root/Desktop", 0755); char p[128]; for (int i = 0; i < 100; i++) { snprintf(p, sizeof p, i ? "/root/Desktop/untitled folder %d" : "/root/Desktop/untitled folder", i + 1); if (!mkdir(p, 0755)) break; } notify("Finder", "New folder created on the Desktop"); }
     else if (!strcmp(s, "dark")) set_dark(1);
     else if (!strcmp(s, "light")) set_dark(0);
+    else if (!strcmp(s, "dock_autohide")) set_dock_autohide(!dock_autohide);
     else if (!strcmp(s, "about") || !strcmp(s, "help")) {
       char p[200]; snprintf(p, sizeof p, "/opt/apps/%s/README", front_app >= 0 ? apps[front_app].id : "settings");
       if (!strcmp(s, "about") && front_app >= 0) { char b[200]; snprintf(b, sizeof b, "%s — part of TabletOS", apps[front_app].name); notify_app(apps[front_app].name, b, front_app); }
@@ -866,6 +870,7 @@ static void run_action(const char *a) {
 }
 
 /* ------------------------------------------------------------------ overlays bookkeeping */
+static int mc_is_active(void) { return mc.active; }
 static int overlay_open(void) { return menu.open || spot.open || cc.open || lp.open || mc.active || sw.open || lk.on; }
 static void close_overlays(void) {
   if (menu.open) menu_close();
@@ -893,7 +898,9 @@ static void shell_frontmost_changed(void) {
   int vis = menubar_visible();
   if (a != front_app || L_bar.vis != vis) { front_app = a; if (menu.open && menu.from_bar) menu_close(); menubar_render(); }
   if (L_bar.vis != vis && !lp.open) { L_bar.vis = vis; layer_damage(&L_bar); }
+  dock_vis_t = now_ms();
   dock_damage();
+  anim_kick();
   update_input_windows();
 }
 
@@ -920,11 +927,30 @@ static int dock_mag_tick(double now) {
   dock_mag_k = target > dock_mag_k ? fminf(target, dock_mag_k + step) : fmaxf(target, dock_mag_k - step);
   dock_damage(); return 1;
 }
+static int dock_vis_tick(double now) {
+  if (dock_peek && dock_peek_until > 0 && now >= dock_peek_until && dock_press < 0 && !(menu.open && !menu.from_bar)) {
+    dock_peek = 0; dock_peek_until = 0; dock_vis_t = now;
+  }
+  float target = dock_want_visible() ? 1.f : 0.f;
+  if (fabsf(dock_vis_k - target) < .001f) {
+    dock_vis_k = target;
+    int want_strip = dock_autohide && target < 0.5f;
+    if (dock_in_strip != want_strip) dock_update_input();
+    return 0;
+  }
+  float step = (float)((now - dock_vis_t) / 160.0); dock_vis_t = now;
+  if (step <= 0 || step > 0.35f) step = .12f;
+  if (anim_speed <= 0) step = 1.f;
+  dock_vis_k = target > dock_vis_k ? fminf(target, dock_vis_k + step) : fmaxf(target, dock_vis_k - step);
+  dock_update_input();
+  dock_damage();
+  return 1;
+}
 /* returns 1 while any shell animation is running */
 static int shell_anims_tick(double now) {
   int busy = 0;
   busy |= notif_tick(now); busy |= lp_tick(now); busy |= mc_tick(now); busy |= osk_tick(now);
-  busy |= lock_tick(now); busy |= hud_tick(now); busy |= flash_tick(now); busy |= dock_mag_tick(now);
+  busy |= lock_tick(now); busy |= hud_tick(now); busy |= flash_tick(now); busy |= dock_mag_tick(now); busy |= dock_vis_tick(now);
   if (dock_bouncing()) { dock_damage(); busy = 1; }
   return busy;
 }
