@@ -1,0 +1,12 @@
+{
+  "brand": "Lenovo",
+  "model": "Yoga Tab 3 10",
+  "codes": ["YT3-X50F"],
+  "related": ["YT3-X50M", "YT3-X50L", "YT3-850F", "YT3-850L", "YT3-850M"],
+  "soc": "MSM8909",
+  "ram_mb": 1024,
+  "android": "6.0.1",
+  "track1": "untested",
+  "track2": "works (standalone boot)",
+  "idle_ram_mb": { "tabtop_linux": 75 }
+}

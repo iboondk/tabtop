@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Take an 8 MP still photo with the Lenovo Yoga Tab 3 built-in camera (ov8865_q8v18a).
+
+Starts Android's mm-qcamera-daemon on demand (via /proc/1/root), drives
+mm-qcamera-app over a PTY to capture an 8 MP (3264x2448, 3264x2464 stride)
+raw YUV frame, encodes it to JPEG with ffmpeg, and shuts down the daemon and
+cleans temporary files before exiting (0 MB idle RAM, 0 leftover raw dumps).
+"""
+
+import argparse
+import glob
+import os
+import pty
+import select
+import signal
+import subprocess
+import sys
+import time
+
+HOST_ROOT = "/proc/1/root"
+TEST_DIR = os.path.join(HOST_ROOT, "data/misc/camera/test")
+CAM_SOCK = os.path.join(HOST_ROOT, "data/misc/camera/cam_socket1")
+ANDROID_ENV = "env -i PATH=/system/bin:/sbin LD_LIBRARY_PATH=/system/lib:/system/vendor/lib"
+
+RAW_W = 3264
+RAW_H = 2464
+CROP_W = 3264
+CROP_H = 2448
+FRAME_BYTES = RAW_W * RAW_H * 3 // 2  # 12,063,744 bytes (NV21/NV12)
+
+
+def host_sh(cmd: str) -> subprocess.Popen:
+    return subprocess.Popen(
+        ["chroot", HOST_ROOT, "/sbin/sh", "-c", cmd],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def kill_camera_procs() -> None:
+    subprocess.run(
+        [
+            "chroot",
+            HOST_ROOT,
+            "/sbin/sh",
+            "-c",
+            "for p in $(pidof mm-qcamera-app mm-qcamera-daemon 2>/dev/null); do "
+            "kill -9 $p 2>/dev/null || true; done",
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def clean_test_dir() -> None:
+    for pattern in (
+        os.path.join(TEST_DIR, "*"),
+        os.path.join(HOST_ROOT, "data/misc/camera/cam_socket*"),
+    ):
+        for f in glob.glob(pattern):
+            try:
+                os.unlink(f)
+            except OSError:
+                pass
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description="Take an 8 MP photo with the built-in camera (ov8865_q8v18a)."
+    )
+    ap.add_argument(
+        "output",
+        nargs="?",
+        help="Output JPEG path (default: ~/Pictures/photo-YYYYMMDD-HHMMSS.jpg)",
+    )
+    ap.add_argument(
+        "--warmup",
+        type=float,
+        default=2.0,
+        help="Preview warmup seconds for auto-exposure/focus (default: 2.0)",
+    )
+    ap.add_argument(
+        "--rotate",
+        type=int,
+        choices=[0, 90, 180, 270],
+        default=0,
+        help="Clockwise rotation in degrees (default: 0)",
+    )
+    ap.add_argument(
+        "--pixfmt",
+        default="nv21",
+        choices=["nv21", "nv12"],
+        help="Raw YUV chroma order (default: nv21)",
+    )
+    ap.add_argument(
+        "--quality",
+        type=int,
+        default=2,
+        help="ffmpeg JPEG quality 2-31, lower is better (default: 2)",
+    )
+    ap.add_argument(
+        "-v", "--verbose", action="store_true", help="Print mm-qcamera-app console log"
+    )
+    args = ap.parse_args()
+
+    if not os.path.exists(os.path.join(HOST_ROOT, "system/bin/mm-qcamera-daemon")):
+        sys.stderr.write("camera-snap: /proc/1/root/system/bin/mm-qcamera-daemon not found\n")
+        return 1
+
+    if args.output:
+        out_path = os.path.expanduser(args.output)
+        out_dir = os.path.dirname(os.path.abspath(out_path))
+    else:
+        out_dir = os.path.expanduser("~/Pictures")
+        out_path = os.path.join(out_dir, time.strftime("photo-%Y%m%d-%H%M%S.jpg"))
+    os.makedirs(out_dir, exist_ok=True)
+
+    # Ensure SIGTERM runs the finally cleanup block
+    def handle_term(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, handle_term)
+
+    os.makedirs(TEST_DIR, exist_ok=True)
+    clean_test_dir()
+    kill_camera_procs()
+
+    daemon = host_sh(f"exec {ANDROID_ENV} /system/bin/mm-qcamera-daemon")
+    m, s = pty.openpty()
+    pts = os.ttyname(s)
+    app = None
+    log = bytearray()
+
+    try:
+        # mm-qcamera-daemon takes ~1.2-2.0s to probe ov8865_q8v18a and bind msm_config.
+        # (/dev/video1 persists in the kernel after the first probe, so wait explicitly.)
+        for _ in range(25):
+            if daemon.poll() is not None:
+                sys.stderr.write("camera-snap: mm-qcamera-daemon exited unexpectedly\n")
+                return 1
+            time.sleep(0.1)
+
+        app = host_sh(f"exec {ANDROID_ENV} /system/bin/mm-qcamera-app < {pts} > {pts} 2>&1")
+
+        def drain(sec: float) -> bytes:
+            end = time.time() + sec
+            chunk = bytearray()
+            while time.time() < end:
+                rem = max(0.01, min(0.1, end - time.time()))
+                r, _, _ = select.select([m], [], [], rem)
+                if r:
+                    try:
+                        d = os.read(m, 4096)
+                        if d:
+                            chunk.extend(d)
+                            log.extend(d)
+                    except OSError:
+                        break
+            return bytes(chunk)
+
+        def wait_for(needle: bytes, timeout: float) -> bool:
+            end = time.time() + timeout
+            seen = bytearray()
+            while time.time() < end:
+                rem = max(0.01, min(0.1, end - time.time()))
+                r, _, _ = select.select([m], [], [], rem)
+                if r:
+                    try:
+                        d = os.read(m, 4096)
+                        if d:
+                            seen.extend(d)
+                            log.extend(d)
+                            if needle in seen:
+                                return True
+                            if b"Exiting application" in seen:
+                                return False
+                    except OSError:
+                        return False
+            return needle in seen
+
+        if not wait_for(b"Menu Based", 5.0):
+            drain(0.5)
+        os.write(m, b"0\n")  # Execution mode -> Menu Based
+        if not wait_for(b"choice for sensor:", 5.0):
+            sys.stderr.write("camera-snap: camera sensor did not become ready\n")
+            if log:
+                sys.stderr.write(log.decode("utf-8", errors="replace")[-1000:] + "\n")
+            return 1
+        os.write(m, b"A\n")  # Sensor -> Primary Camera
+        wait_for(b"enter your choice:", 5.0)
+        os.write(m, b"A\n")  # Start preview
+        wait_for(b"enter your choice:", 5.0)
+        drain(max(0.5, args.warmup))  # AE / AWB warmup
+        os.write(m, b"P\n")  # Take snapshot
+
+        yuv = None
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            drain(0.25)
+            cand = sorted(glob.glob(os.path.join(TEST_DIR, "main_*.yuv")))
+            if cand and os.path.getsize(cand[-1]) >= FRAME_BYTES:
+                yuv = cand[-1]
+                break
+
+        # Give mm-qcamera-app a moment to finish flushing before asking it to exit
+        time.sleep(0.2)
+        try:
+            os.write(m, b"Z\n")
+        except OSError:
+            pass
+        drain(0.6)
+
+        if args.verbose:
+            sys.stderr.write(log.decode("utf-8", errors="replace"))
+
+        if not yuv:
+            sys.stderr.write("camera-snap: timed out waiting for raw 8 MP frame\n")
+            if not args.verbose and log:
+                sys.stderr.write(log.decode("utf-8", errors="replace")[-1000:] + "\n")
+            return 1
+
+        vf = [f"crop={CROP_W}:{CROP_H}:0:0"]
+        if args.rotate == 90:
+            vf.append("transpose=1")
+        elif args.rotate == 180:
+            vf.append("hflip,vflip")
+        elif args.rotate == 270:
+            vf.append("transpose=2")
+
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            args.pixfmt,
+            "-s",
+            f"{RAW_W}x{RAW_H}",
+            "-i",
+            yuv,
+            "-vf",
+            ",".join(vf),
+            "-q:v",
+            str(args.quality),
+            "-frames:v",
+            "1",
+            out_path,
+        ]
+        res = subprocess.run(cmd)
+        if res.returncode != 0 or not os.path.exists(out_path):
+            sys.stderr.write("camera-snap: ffmpeg encode failed\n")
+            return 1
+
+        size_kb = os.path.getsize(out_path) // 1024
+        print(f"Saved {out_path} ({size_kb} KB)")
+        return 0
+    finally:
+        for fd in (s, m):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        for proc in (app, daemon):
+            if proc:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+        kill_camera_procs()
+        clean_test_dir()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
